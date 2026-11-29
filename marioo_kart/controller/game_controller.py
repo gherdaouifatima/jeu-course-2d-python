@@ -34,12 +34,31 @@ class GameController:
             elif event.type == pygame.KEYDOWN:
                 self.handle_keydown(event.key)
 
+
+    #gestion des touches selon l'etat du jeu
     def handle_keydown(self, key: int) -> None:
 
+        #recuperer l'etat actuel du jeu
         state = self.model.state
 
+        # Si menu principal
         if state == GameState.MENU:
             self.handle_menu_key(key)
+
+        # Si course  en cours
+        elif state == GameState.RACING:
+
+            # Echap permet de mettre le jeu en pause
+            if key == pygame.K_ESCAPE:
+                self.model.state = GameState.PAUSE
+
+        # Sivjeu en pause
+        elif state == GameState.PAUSE:
+
+            # Echap permet de reprendre la course
+            if key == pygame.K_ESCAPE:
+                self.model.state = GameState.RACING
+
 
 
     # gere les touches du menu avec les touche (flech)

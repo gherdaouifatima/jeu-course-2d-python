@@ -14,6 +14,7 @@ CAR_HEIGHT = 50
 class GameState:
     MENU = "menu"
     RACING = "racing"
+    PAUSE = "pause"  
 
 
 # --- Couleurs UI ---
