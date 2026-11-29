@@ -52,16 +52,13 @@ class GameController:
             if key == pygame.K_ESCAPE:
                 self.model.state = GameState.PAUSE
 
-        # Sivjeu en pause
+        # Si jeu en pause
         elif state == GameState.PAUSE:
-
-            # Echap permet de reprendre la course
-            if key == pygame.K_ESCAPE:
-                self.model.state = GameState.RACING
+            self.handle_pause_key(key)
 
 
 
-    # gere les touches du menu avec les touche (flech)
+    # gere les touches du menu avec les touche (fleches)
     def handle_menu_key(self, key: int) -> None:
 
         #chaque apuis sur une fleche bascule sur l'autre bouton
@@ -88,6 +85,38 @@ class GameController:
         # Echap : on quitte directement le jeu
         elif key == pygame.K_ESCAPE:
             self.quit()
+
+
+
+    # gestion des touches du menu pause
+    def handle_pause_key(self, key: int) -> None:
+
+        #chaque apuis sur une fleche bascule sur l'autre bouton
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            # Si REPRENDRE est selectionne, on passe a QUITTER
+            if self.view.selection_pause == 0:
+                self.view.selection_pause = 1
+
+            # Sinon, on revient a REPRENDRE
+            else:
+                self.view.selection_pause = 0
+
+        # Entree permet de valider le choix
+        elif key == pygame.K_RETURN:
+
+            # Si REPRENDRE est selectionne
+            if self.view.selection_pause == 0:
+                self.model.state = GameState.RACING
+
+            # Si QUITTER est selectionne
+            elif self.view.selection_pause == 1:
+                self.quit()
+
+        # Echap permet de reprendre directement la course
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.RACING
+
 
 
     def update(self) -> None:
