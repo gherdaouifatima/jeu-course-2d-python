@@ -50,8 +50,6 @@ class GameView:
 
             # On superpose le menu pause par-dessus
             self._draw_pause()
-
-
         #chois du circuit
         elif model.state == GameState.CIRCUIT_SELECTION:
             self._draw_circuit_selection()
@@ -120,41 +118,56 @@ class GameView:
     # afficher le menu pause
     def _draw_pause(self) -> None:
 
-        #le centre de la fenetre
+        # Centre de la fenetre
         cx = WINDOW_WIDTH // 2
         cy = WINDOW_HEIGHT // 2
 
-        # On dessine un panneau sombre au centre
-        panneau = pygame.Rect(cx - 220, cy - 170, 440, 340)
-        pygame.draw.rect(self.screen, COLOR_PANEL, panneau, border_radius=12)
-        pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
-                         panneau, 2, border_radius=12)
+        # Panneau plus petit au centre
+        panneau = pygame.Rect(cx - 170, cy - 140, 340, 280)
 
-        # On affiche le titre avec grande police
-        titre = self.font_titre.render(
-            "JEU EN PAUSE", True, COLOR_ACCENT)
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL, panneau, border_radius=12
+        )
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL_BORDER,
+            panneau, 2, border_radius=12
+        )
+
+        # Titre du menu pause en grand
+        titre = self.font.render(
+            "JEU EN PAUSE", True, COLOR_ACCENT
+        )
         self.screen.blit(
-            titre, titre.get_rect(center=(cx, cy - 110)))
+            titre, titre.get_rect(center=(cx, cy - 95))
+        )
 
-        # On invite les joueurs a choisir une option avec une plus petite police
+        # Petite phrase pour demander le choix
         instruction = self.font.render(
-            "Choisissez une option", True, COLOR_TEXT)
+            "Choisissez une option", True, COLOR_TEXT
+        )
         self.screen.blit(
-            instruction, instruction.get_rect(center=(cx, cy - 55)))
+            instruction, instruction.get_rect(center=(cx, cy - 50))
+        )
 
-        # Les boutons
-        options = [("REPRENDRE", GameState.RACING),
-                   ("QUITTER", None)]
+        # Les boutons du menu
+        options = [
+            ("REPRENDRE", GameState.RACING),
+            ("QUITTER", None)
+        ]
 
         for i, (label, _) in enumerate(options):
 
-            # Position et taille des boutons
-            y = cy + 10 + i * 65
-            rect = pygame.Rect(cx - 140, y - 22, 280, 44)
+            # Position et taille des petits boutons
+            y = cy + 10 + i * 55
+            rect = pygame.Rect(cx - 100, y - 20, 200, 40)
 
-            pygame.draw.rect(self.screen, COLOR_BG, rect, border_radius=8)
-            pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
-                             rect, 2, border_radius=8)
+            pygame.draw.rect(
+                self.screen, COLOR_BG, rect, border_radius=8
+            )
+            pygame.draw.rect(
+                self.screen, COLOR_PANEL_BORDER,
+                rect, 2, border_radius=8
+            )
 
             # Le bouton selectionne devient jaune
             if i == self.selection_pause:
@@ -162,9 +175,11 @@ class GameView:
             else:
                 couleur = COLOR_TEXT
 
+            # Afficher le texte du bouton
             text_surf = self.font.render(label, True, couleur)
             self.screen.blit(
-                text_surf, text_surf.get_rect(center=rect.center))
+                text_surf, text_surf.get_rect(center=rect.center)
+            )
 
 
 
