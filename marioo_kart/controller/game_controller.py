@@ -41,12 +41,35 @@ class GameController:
         if state == GameState.MENU:
             self.handle_menu_key(key)
 
+
+    # gere les touches du menu avec les touche (flech)
     def handle_menu_key(self, key: int) -> None:
-        if key == pygame.K_RETURN:
-            self.model.load_circuit()
-            self.model.state = GameState.RACING
+
+        #chaque apuis sur une fleche bascule sur l'autre bouton
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            if self.view.selection == 0:
+                self.view.selection = 1
+
+            else:
+                self.view.selection = 0
+
+        # Entree : on valide le bouton selectionne
+        elif key == pygame.K_RETURN:
+
+            # Si JOUER est selectionne
+            if self.view.selection == 0:
+                self.model.load_circuit()
+                self.model.state = GameState.RACING
+
+            # Si QUITTER est selectionne
+            elif self.view.selection == 1:
+                self.quit()
+
+        # Echap : on quitte directement le jeu
         elif key == pygame.K_ESCAPE:
             self.quit()
+
 
     def update(self) -> None:
         if self.model.state != GameState.RACING:
@@ -56,7 +79,7 @@ class GameController:
         p1_input = self.input_handler.get_inputs(self.input_handler.joueur1)
 
         # commandes du joueur 2(les flesh)
-        
+
         p2_input = self.input_handler.get_inputs(self.input_handler.joueur2)
         car = self.model.car
         self.apply_input(car, p1_input)

@@ -15,6 +15,9 @@ class GameView:
         # on ajoute une police plus grande pour le titre du jeu on est passe de 24 a 50
         self.font_titre = pygame.font.SysFont("Arial", 50, bold=True)
 
+        # Le bouton JOUER est selectionne au debut
+        self.selection = 0
+
     def draw(self, model: GameModel) -> None:
         self.screen.fill(COLOR_BG)
         if model.state == GameState.MENU:
@@ -38,8 +41,16 @@ class GameView:
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
             pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
                              rect, 2, border_radius=8)
-            text_surf = self.font.render(
-                label, True, COLOR_ACCENT if i == 0 else COLOR_TEXT)
+            
+            # Si le bouton est selectionne le  texte devient jaune
+            if i == self.selection:
+                couleur = COLOR_ACCENT
+            else:
+                couleur = COLOR_TEXT
+
+            # On affiche le texte avec la couleur choisie
+            text_surf = self.font.render(label, True, couleur)
+
             self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))
         
         # Rappel des touche pour les 2 joueur en bas du menu
