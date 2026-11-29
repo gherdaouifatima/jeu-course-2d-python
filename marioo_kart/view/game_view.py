@@ -20,6 +20,13 @@ class GameView:
         # le bouton REPRENDRE est selectionne au debut(menu pause)
         self.selection_pause = 0
 
+        # Liste provisoire des circuits
+        self.circuits = ["Circuit 1"]
+        # Circuit selectionne par defaut
+        self.selection_circuit = 0
+        # False = circuit selectionne, True = bouton RETOUR
+        self.selection_retour = False   
+
 
     #Affichage selon l'etat du jeu
     def draw(self, model: GameModel) -> None:
@@ -43,6 +50,11 @@ class GameView:
 
             # On superpose le menu pause par-dessus
             self._draw_pause()
+
+
+        #chois du circuit
+        elif model.state == GameState.CIRCUIT_SELECTION:
+            self._draw_circuit_selection()
 
         # On actualise l'affichage
         pygame.display.flip()
@@ -153,3 +165,76 @@ class GameView:
             text_surf = self.font.render(label, True, couleur)
             self.screen.blit(
                 text_surf, text_surf.get_rect(center=rect.center))
+
+
+
+    def _draw_circuit_selection(self) -> None:
+
+        cx = WINDOW_WIDTH // 2
+
+        # Titre du menu
+        titre = self.font_titre.render(
+            "CHOIX DU CIRCUIT", True, COLOR_ACCENT
+        )
+        self.screen.blit(
+            titre, titre.get_rect(center=(cx, 100))
+        )
+
+        # Taille des images des circuits
+        taille = 160
+        espace = 35
+        nb_colonnes = 4
+
+        # Affichage des circuits
+        for i, nom in enumerate(self.circuits):
+
+            # Position du circuit dans le menu
+            colonne = i % nb_colonnes
+            ligne = i // nb_colonnes
+
+            # Position des image des circuit
+            x = 130 + colonne * (taille + espace)
+            y = 200 + ligne * 230
+
+            carre = pygame.Rect(x, y, taille, taille)
+
+            # Couleur du circuit selectionne
+            if i == self.selection_circuit and not self.selection_retour:
+                couleur = COLOR_ACCENT
+            else:
+                couleur = COLOR_PANEL_BORDER
+
+            # Fond et bordure du carre
+            pygame.draw.rect(
+                self.screen, COLOR_PANEL, carre, border_radius=8
+            )
+            pygame.draw.rect(
+                self.screen, couleur, carre, 3, border_radius=8
+            )
+
+            # Nom sous l'image
+            texte = self.font.render(nom, True, couleur)
+            self.screen.blit(
+                texte, texte.get_rect(center=(x + taille // 2, y + taille + 25))
+            )
+
+        # Petit bouton RETOUR en bas du menu
+        bouton = pygame.Rect(cx - 75, WINDOW_HEIGHT - 100, 150, 40)
+
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL, bouton, border_radius=8
+        )
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL_BORDER, bouton, 2, border_radius=8
+        )
+
+        # Couleur du bouton RETOUR
+        if self.selection_retour:
+            couleur = COLOR_ACCENT
+        else:
+            couleur = COLOR_TEXT
+
+        texte = self.font.render("RETOUR", True, couleur)
+        self.screen.blit(
+            texte, texte.get_rect(center=bouton.center)
+        )
