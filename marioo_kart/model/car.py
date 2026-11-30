@@ -66,3 +66,32 @@ class Car:
         dot_product = ax * bx + ay * by  # cos(theta) = (u . v) / (||u|| * ||v||)
         cos_theta = max(-1.0, min(1.0, dot_product / (norm_a * norm_b)))
         return math.degrees(math.acos(cos_theta))
+    
+    # Ajout de l'acceleration, du freinage, de la marche arriere et de la traction selon le terrain :
+    def update_longitudinal_speed( self, 
+                                  throttle: float, 
+                                  longitudinal_speed: float, 
+                                  traction: float) -> float:
+        
+        """Calcule la vitesse le long de l'axe avant (avant, frein, marche arriere)."""
+        # Aucune poussee tant qu'aucune touche d'acceleration ou de frein/recul n'est pressee
+        accel = 0.0
+
+        if throttle > 0:
+            accel = throttle * CAR_ACCELERATION * traction
+        elif throttle < 0:
+            # Si la voiture avance deja nettement, on freine, sinon on enclenche la marche arriere
+            if longitudinal_speed > 0.3:
+                accel = throttle * CAR_BRAKE_FORCE * max(0.3, traction)
+            else:
+                accel = throttle * CAR_REVERSE_ACCELERATION * max(0.35, traction)
+
+        new_speed = longitudinal_speed + accel
+
+        # Bornage des vitesses avant et arriere pour garder une conduite jouable
+        if new_speed > CAR_MAX_SPEED:
+            new_speed = CAR_MAX_SPEED
+        elif new_speed < -CAR_MAX_REVERSE_SPEED:
+            new_speed = -CAR_MAX_REVERSE_SPEED
+
+        return new_speed
