@@ -145,6 +145,10 @@ class GameModel:
         #conversion de la position en pixels
         self.car.x=col*TILE_SIZE
         self.car.y=row*TILE_SIZE
+        # Remise à zero de la vitesse
+        self.car.vx = 0.0
+        self.car.vy = 0.0
+        self.car.speed = 0.0
 
 
     def spawn_car(self) -> None:
@@ -163,6 +167,10 @@ class GameModel:
         #recuperation de la case de la voiture
         tile=self.get_car_tile()
         if tile is None:
+            return
+        #verification du bloc de vide
+        if self.check_void(tile):
+            self.teleport_to_checkpoint()
             return
         #verification des checkpoints
         self.checkpoint(tile)
