@@ -1,7 +1,7 @@
 from constants import GameState, GRID_ROWS, GRID_COLS
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import RoadTile, grass, road, dirt, ice
+from model.road_tile import (RoadTile, grass, road, dirt, ice, start1, start2, checkpoint, finish, boost, void)
 
 
 class GameModel:
@@ -15,6 +15,7 @@ class GameModel:
         grid = [[RoadTile(col=col_idx, row=row_idx)
                 for col_idx in range(GRID_COLS)] for row_idx in range(GRID_ROWS)]
         self.build_track(grid)
+        self.place_blocks(grid)
         self.circuit = Circuit(grid=grid)
         self.spawn_car()
 
@@ -28,14 +29,14 @@ class GameModel:
         # Chaque caractère représente une case de la grille.
         layout = [
             "GGGGGGGGGGGGGGGG",
-            "GGGRRRRRRRRRRGGG",
-            "GGRRRRRRRRRRRRGG",
+            "GGGRRIIIRRRRRGGG",
+            "GGRRRDDRRRRRRRGG",
             "GRRRRGGGGGGRRRRG",
+            "GDRRGGGGGGGGIRRG",
             "GRRRGGGGGGGGRRRG",
             "GRRRGGGGGGGGRRRG",
             "GRRRGGGGGGGGRRRG",
-            "GRRRGGGGGGGGRRRG",
-            "GRRRRGGGGGGRRRRG",
+            "GRRRRGGGGGGRRIRG",
             "GGRRRRRRRRRRRRGG",
             "GGGRRRRRRRRRRGGG",
             "GGGGGGGGGGGGGGGG"
@@ -62,6 +63,22 @@ class GameModel:
                 # On vide le sprite pour qu'il soit redessiné
                 # avec la nouvelle couleur du terrain.
                 grid[row_idx][col_idx].sprite = None
+
+    
+    def place_blocks(self,grid:list[list[RoadTile]])->None:
+        """
+        Placer les blocs sur les cases du circuit
+        """
+        #Positions de depart
+        grid[1][3].block=start1
+        grid[1][4].block=start2
+        #points de passage
+        grid[3][13].block=checkpoint
+        grid[6][1].block=checkpoint
+        #ligne d'arrivee
+        grid[6][12].block=boost
+        #le vide
+        grid[9][6].block=void
 
 
     def spawn_car(self) -> None:

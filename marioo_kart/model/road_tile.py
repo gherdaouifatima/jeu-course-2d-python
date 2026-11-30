@@ -22,11 +22,12 @@ class Block:
         self.name=name
 
 # Définition des blocs du circuit
-start=Block("start")
-checkpoint=Block("checkpoint")
-finish=Block("finish")
-boost=Block("boost")
-void=Block("void")
+start1 = Block("start1")
+start2 = Block("start2")
+checkpoint = Block("checkpoint")
+finish = Block("finish")
+boost = Block("boost")
+void = Block("void")
 
 class RoadTile:
 
