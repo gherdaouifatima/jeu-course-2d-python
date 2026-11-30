@@ -65,4 +65,4 @@ class Car:
         # Produit scalaire normalise 
         dot_product = ax * bx + ay * by  # cos(theta) = (u . v) / (||u|| * ||v||)
         cos_theta = max(-1.0, min(1.0, dot_product / (norm_a * norm_b)))
-        return math.degrees(math.acos(cos_theta)
+        return math.degrees(math.acos(cos_theta))
