@@ -1,7 +1,7 @@
 from constants import GameState, GRID_ROWS, GRID_COLS
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import (RoadTile, grass, road, dirt, ice, start1, start2, checkpoint, finish, boost, void)
+from model.road_tile import (RoadTile, Block, grass, road, dirt, ice, start1, start2, checkpoint, finish, boost, void)
 
 
 class GameModel:
@@ -10,6 +10,9 @@ class GameModel:
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
         self.car: Car | None = None
+        #les checkpoints
+        self.total_checkpoints=2
+        self.next_checkpoints=0
 
     def load_circuit(self) -> None:
         grid = [[RoadTile(col=col_idx, row=row_idx)
@@ -73,8 +76,8 @@ class GameModel:
         grid[1][3].block=start1
         grid[1][4].block=start2
         #points de passage
-        grid[3][13].block=checkpoint
-        grid[6][1].block=checkpoint
+        grid[3][13].block=Block("checkpoint_0")
+        grid[6][1].block=Block("checkpoint_1")
         #ligne d'arrivee
         grid[10][7].block=finish
         #bloc d'acceleration
@@ -82,6 +85,15 @@ class GameModel:
         #le vide
         grid[9][6].block=void
 
+    
+    def check_checkpoint(self,tile:RoadTile)->None:
+        """
+        verifie si le joueur franchit le prochain checkpoint
+        """
+        if self.next_checkpoints < self.total_checkpoints:
+            if tile.block is not None:
+                if tile.block.name==f"checkpoint_{self.next_checkpoints}":
+                    self.next_checkpoints+=1
 
     def spawn_car(self) -> None:
         self.car = Car(7, 1)
