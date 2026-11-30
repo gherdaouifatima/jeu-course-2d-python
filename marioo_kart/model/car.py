@@ -96,4 +96,42 @@ class Car:
 
         return new_speed
     
+    # Braquage et rotation de la voiture : 
+    def update_steering(self, steer_input: float) -> None:
+        """ Mettre a jour l'angle de braquage des roues (gauche > 0, droite < 0, sinon retour vers 0)."""
+        # Convention trigonometrique : gauche augmente l'angle, droite le diminue
+        if steer_input > 0:
+            self.steer_angle = min( CAR_MAX_STEER_ANGLE, self.steer_angle + CAR_STEER_SPEED * steer_input)
+        elif steer_input < 0:
+            self.steer_angle = max(-CAR_MAX_STEER_ANGLE, self.steer_angle + CAR_STEER_SPEED * steer_input)
+        else:
+            # Ramenee les roues au neutre lorqsu'aucune touche de direction n'est tenue: 
+            if abs(self.steer_angle) <= CAR_STEER_RETURN:
+                self.steer_angle = 0.0
+            elif self.steer_angle > 0:
+                self.steer_angle -= CAR_STEER_RETURN
+            else:
+                self.steer_angle += CAR_STEER_RETURN
+
+    def update_rotation(self, longitudinal_speed: float) -> None:
+        """Fait pivoter l'orientation de la voiture selon le braquage et la vitesse."""
+        current_speed = math.hypot(self.vx, self.vy)
+
+        # ne pas faire pivoter la voiture sur place lorsqu'elle est quasi immobile :
+        if current_speed <= 0.15 or abs(self.steer_angle) < 0.01:
+            return
+
+        # Reduit la vitesse angulaire a faible vitesse 
+        speed_factor = min(1.0, current_speed / 3.0)
+
+        # on inverse le sens de rotation en marche arriere
+        reverse_sign = -1.0 if longitudinal_speed < -0.2 else 1.0
+
+        delta_angle = (
+            (self.steer_angle / CAR_MAX_STEER_ANGLE)
+            * CAR_TURN_SPEED
+            * speed_factor
+            * reverse_sign
+        )
+        self.angle = (self.angle + delta_angle) % 360.0
     
