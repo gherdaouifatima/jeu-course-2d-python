@@ -76,6 +76,8 @@ class GameModel:
         grid[3][13].block=checkpoint
         grid[6][1].block=checkpoint
         #ligne d'arrivee
+        grid[10][7].block=finish
+        #bloc d'acceleration
         grid[6][12].block=boost
         #le vide
         grid[9][6].block=void
