@@ -31,3 +31,38 @@ class Car:
         # Angle de braquage des roues (en degres) et etat de derapage automatique ( drift )
         self.steer_angle: float = 0.0
         self.is_drifting: bool = False
+
+# vecteurs d'orientation et angle entre deux vecteurs : 
+    def _forward_and_lateral_vectors( self,) -> tuple[tuple[float, float], tuple[float, float]]:
+        """Calcule les vecteurs unitaires avant et lateral a partir de self.angle."""
+        angle_rad = math.radians(self.angle)
+
+        # Vecteur direction vers l'avant de la voiture
+        forward_x = math.cos(angle_rad)
+        forward_y = math.sin(angle_rad)
+
+        # Vecteur perpendiculaire a l'avant : sert a separer ce qui pousse et ce qui glisse
+        lateral_x = -forward_y
+        lateral_y = forward_x
+
+        return (forward_x, forward_y), (lateral_x, lateral_y)
+
+    @staticmethod
+    def _angle_between_vectors_deg( ax: float, 
+                                    ay: float, 
+                                    bx: float, 
+                                    by: float) -> float:
+        
+        
+        """Retourne l'angle en degres (entre 0 et 180) entre deux vecteurs 2D."""
+        norm_a = math.hypot(ax, ay)
+        norm_b = math.hypot(bx, by)
+
+        # Si l'un des deux vecteurs est nul (voiture a l'arret), l'ecart angulaire est nul
+        if norm_a == 0.0 or norm_b == 0.0:
+            return 0.0
+
+        # Produit scalaire normalise 
+        dot_product = ax * bx + ay * by  # cos(theta) = (u . v) / (||u|| * ||v||)
+        cos_theta = max(-1.0, min(1.0, dot_product / (norm_a * norm_b)))
+        return math.degrees(math.acos(cos_theta)
