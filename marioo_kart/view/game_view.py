@@ -21,7 +21,8 @@ class GameView:
         self.selection_pause = 0
 
         # Liste provisoire des circuits
-        self.circuits = ["Circuit 1"]
+        #self.circuits = [ "Circuit 1", "Circuit 2", "Circuit 3", "Circuit 4"]
+        self.circuits = [ "Circuit 1"]
         # Circuit selectionne par defaut
         self.selection_circuit = 0
         # False = circuit selectionne, True = bouton RETOUR
@@ -183,8 +184,10 @@ class GameView:
 
 
 
+    # Afficher le menu de choix du circuit
     def _draw_circuit_selection(self) -> None:
 
+        # Centre de la fenetre
         cx = WINDOW_WIDTH // 2
 
         # Titre du menu
@@ -195,55 +198,84 @@ class GameView:
             titre, titre.get_rect(center=(cx, 100))
         )
 
-        # Taille des images des circuits
-        taille = 160
-        espace = 35
-        nb_colonnes = 4
+        # Liste des circuits 
+        options = self.circuits
 
-        # Affichage des circuits
-        for i, nom in enumerate(self.circuits):
+        # Position de la colonne a gauche
+        x = 70
+        largeur = 180
 
-            # Position du circuit dans le menu
-            colonne = i % nb_colonnes
-            ligne = i // nb_colonnes
+        for i, nom in enumerate(options):
 
-            # Position des image des circuit
-            x = 130 + colonne * (taille + espace)
-            y = 200 + ligne * 230
+            # Position et taille des boutons
+            y = 230 + i * 65
+            rect = pygame.Rect(x, y, largeur, 45)
 
-            carre = pygame.Rect(x, y, taille, taille)
+            pygame.draw.rect(
+                self.screen, COLOR_PANEL, rect, border_radius=8
+            )
+            pygame.draw.rect(
+                self.screen, COLOR_PANEL_BORDER,
+                rect, 2, border_radius=8
+            )
 
-            # Couleur du circuit selectionne
-            if i == self.selection_circuit and not self.selection_retour:
+            # Le bouton selectionne devient jaune
+            if nom == "RETOUR":
+                selectionne = self.selection_retour
+            else:
+                selectionne = (
+                    i == self.selection_circuit
+                    and not self.selection_retour
+                )
+
+            if selectionne:
                 couleur = COLOR_ACCENT
             else:
-                couleur = COLOR_PANEL_BORDER
+                couleur = COLOR_TEXT
 
-            # Fond et bordure du carre
-            pygame.draw.rect(
-                self.screen, COLOR_PANEL, carre, border_radius=8
-            )
-            pygame.draw.rect(
-                self.screen, couleur, carre, 3, border_radius=8
-            )
-
-            # Nom sous l'image
             texte = self.font.render(nom, True, couleur)
             self.screen.blit(
-                texte, texte.get_rect(center=(x + taille // 2, y + taille + 25))
+                texte, texte.get_rect(center=rect.center)
             )
 
-        # Petit bouton RETOUR en bas du menu
-        bouton = pygame.Rect(cx - 75, WINDOW_HEIGHT - 100, 150, 40)
+        # Emplacement de l'image du circuit a droite
+        image_rect = pygame.Rect(330, 210, 600, 400)
+
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL, image_rect, border_radius=8
+        )
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL_BORDER,
+            image_rect, 2, border_radius=8
+        )
+
+        # Image provisoire en attendant les vrais circuits
+        if len(self.circuits) > 0:
+            nom = self.circuits[self.selection_circuit]
+
+            texte = self.font.render(
+                "Image de " + nom, True, COLOR_TEXT
+            )
+            self.screen.blit(
+                texte, texte.get_rect(center=image_rect.center)
+            )
+
+        # Bouton RETOUR en bas au milieu
+        cx = WINDOW_WIDTH // 2
+
+        bouton = pygame.Rect(
+            cx - 75, WINDOW_HEIGHT - 100, 150, 40
+        )
 
         pygame.draw.rect(
             self.screen, COLOR_PANEL, bouton, border_radius=8
         )
         pygame.draw.rect(
-            self.screen, COLOR_PANEL_BORDER, bouton, 2, border_radius=8
+            self.screen, COLOR_PANEL_BORDER,
+            bouton, 2, border_radius=8
         )
 
-        # Couleur du bouton RETOUR
+        # Le bouton selectionne devient jaune
         if self.selection_retour:
             couleur = COLOR_ACCENT
         else:

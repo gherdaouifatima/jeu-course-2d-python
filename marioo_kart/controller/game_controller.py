@@ -45,6 +45,9 @@ class GameController:
         if state == GameState.MENU:
             self.handle_menu_key(key)
 
+        elif state == GameState.CIRCUIT_SELECTION:
+            self.handle_circuit_key(key)
+
         # Si course  en cours
         elif state == GameState.RACING:
 
@@ -58,7 +61,7 @@ class GameController:
 
 
 
-    # gere les touches du menu avec les touche (fleches)
+    # gere les touches du menu avec les fleches
     def handle_menu_key(self, key: int) -> None:
 
         #chaque apuis sur une fleche bascule sur l'autre bouton
@@ -75,8 +78,10 @@ class GameController:
 
             # Si JOUER est selectionne
             if self.view.selection == 0:
-                self.model.load_circuit()
-                self.model.state = GameState.RACING
+                # Ouvrir le menu de selection des circuits avec circuit 1 par defaut
+                self.view.selection_circuit = 0
+                self.view.selection_retour = False
+                self.model.state = GameState.CIRCUIT_SELECTION
 
             # Si QUITTER est selectionne
             elif self.view.selection == 1:
@@ -86,6 +91,48 @@ class GameController:
         elif key == pygame.K_ESCAPE:
             self.quit()
 
+
+   # Gestion des touches du menu de choix du circuit
+    def handle_circuit_key(self, key: int) -> None:
+
+        # Nombre de circuits
+        nb = len(self.view.circuits)
+
+        # Chaque appui sur une fleche change la selection
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            # Position actuelle dans le menu
+            if self.view.selection_retour:
+                selection = nb
+            else:
+                selection = self.view.selection_circuit
+
+            # Passer a l'option suivante ou precedente
+            if key == pygame.K_DOWN:
+                selection = (selection + 1) % (nb + 1)
+            else:
+                selection = (selection - 1) % (nb + 1)
+
+            # Verifier si RETOUR est selectionne
+            if selection == nb:
+                self.view.selection_retour = True
+            else:
+                self.view.selection_retour = False
+                self.view.selection_circuit = selection
+
+        # Entree permet de valider le choix
+        elif key == pygame.K_RETURN:
+
+            if self.view.selection_retour:
+                self.model.state = GameState.MENU
+
+            elif nb > 0:
+                self.model.load_circuit()
+                self.model.state = GameState.RACING
+
+        # Echap permet de revenir au menu principal
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.MENU
 
 
     # gestion des touches du menu pause
