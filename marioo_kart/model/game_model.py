@@ -13,6 +13,11 @@ class GameModel:
         #les checkpoints
         self.total_checkpoints=2
         self.next_checkpoints=0
+        #les tours
+        self.lap_count=0
+        #position du dernier checkpoint validé
+        self.last_checkpoint=(7,1)
+
 
     def load_circuit(self) -> None:
         grid = [[RoadTile(col=col_idx, row=row_idx)
@@ -93,7 +98,41 @@ class GameModel:
         if self.next_checkpoints < self.total_checkpoints:
             if tile.block is not None:
                 if tile.block.name==f"checkpoint_{self.next_checkpoints}":
-                    self.next_checkpoints+=1
+                    self.next_checkpoints+=1 #checkpoint validé
+                    self.last_checkpoint=(tile.col,tile.row) #memorise sa position
+
+
+
+    def check_finish(self,tile:RoadTile)->bool:
+        """
+        verifie si le joueur valide un tour
+        """
+        if tile.block is not None and tile.block.name=="finish":
+            #tour validé si les checkpoints sont franchis
+            if self.next_checkpoints == self.total_checkpoints:
+                self.lap_count+=1
+                #reintialise les checkpoints pour le tour suivant
+                self.next_checkpoints=0
+                return True
+        return False
+    
+
+    def check_boost(self,tile:RoadTile)->bool:
+        """
+        verifie si la case contient un bloc de boost
+        """
+        if tile.block is not None and tile.block.name=="boost":
+            return True
+        return False
+    
+    def check_void(self,tile:RoadTile)->bool:
+        """
+        verifie si la case contient un bloc de vide
+        """
+        if tile.block is not None and tile.block.name=="void":
+            return True
+        return False
+
 
     def spawn_car(self) -> None:
         self.car = Car(7, 1)
