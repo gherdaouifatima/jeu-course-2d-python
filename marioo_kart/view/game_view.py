@@ -30,13 +30,18 @@ class GameView:
         self.selection_circuit = 0
         # False = circuit selectionne, True = bouton RETOUR
         self.selection_retour = False  
+
         # Le bouton RETOUR est selectionne au debut dans le menu de la fin
         self.selection_fin = 0 
+
         # Petite police pour les boutons du menu de fin
         self.font_bouton_fin = pygame.font.SysFont("Arial", 17)
 
+        # Grande police pour le compte a rebours
+        self.font_decompte = pygame.font.SysFont("Arial", 100, bold=True)
+
     #Affichage selon l'etat du jeu
-    def draw(self, model: GameModel, temps_course=0) -> None:
+    def draw(self, model: GameModel, temps_course=0, temps_decompte=0) -> None:
 
         # On efface l'ecran
         self.screen.fill(COLOR_BG)
@@ -70,6 +75,15 @@ class GameView:
 
             # Afficher la fenetre de fin
             self._draw_finish(model.gagnant, temps_course)
+
+        # Si le compte a rebours est en cours
+        elif model.state == GameState.COUNTDOWN:
+
+            # Afficher le circuit et les voitures
+            self._draw_racing(model, temps_course)
+
+            # Afficher le chiffre au centre
+            self._draw_countdown(temps_decompte)
 
 
         # On actualise l'affichage
@@ -434,4 +448,31 @@ class GameView:
             self.screen.blit(
                 texte, texte.get_rect(center=rect.center)
             )
+
+
+
+    # Afficher le compte a rebours avant la course
+    def _draw_countdown(self, temps_decompte) -> None:
+
+        # Choisir le texte selon le temps ecoule
+        if temps_decompte < 1000:
+            texte = "3"
+        elif temps_decompte < 2000:
+            texte = "2"
+        elif temps_decompte < 3000:
+            texte = "1"
+        else:
+            texte = "GO !"
+
+        # Afficher le texte en jaune
+        chiffre = self.font_decompte.render(
+            texte, True, COLOR_ACCENT
+        )
+
+        # Placer le texte au centre du circuit
+        rect = chiffre.get_rect(
+            center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)
+        )
+
+        self.screen.blit(chiffre, rect)
 

@@ -19,7 +19,7 @@ class GameController:
         self.input_handler = InputHandler()
         self.running = True
 
-         # Temps de course en millisecondes
+        # Temps de course en millisecondes
         self.temps_course = 0 
 
         # compte a rebours
@@ -138,7 +138,10 @@ class GameController:
             #choisir jour declenche le chois de cource 
             elif nb > 0:
                 self.model.load_circuit()
-                self.model.state = GameState.RACING
+
+                # Lancer le compte a rebours
+                self.model.state = GameState.COUNTDOWN
+                self.temps_decompte = 0
 
                 # Remettre le chronometre a zero
                 self.temps_course = 0
@@ -210,6 +213,18 @@ class GameController:
 
     def update(self) -> None:
 
+        # Gestion du compte a rebours
+        if self.model.state == GameState.COUNTDOWN:
+
+            # Ajouter le temps ecouler
+            self.temps_decompte += self.clock.get_time()
+
+            # Apres 4 secondes, demarrer la course
+            if self.temps_decompte >= 4000:
+                self.model.state = GameState.RACING
+
+            return
+
 
         # Calculer le temps seulement pendant la course
         if self.model.state != GameState.RACING:
@@ -225,6 +240,7 @@ class GameController:
 
         p2_input = self.input_handler.get_inputs(self.input_handler.joueur2)
         car = self.model.car
+
         self.apply_input(car, p1_input)
         self.model.update()
 
@@ -233,7 +249,7 @@ class GameController:
             car.accelerate()
 
     def render(self) -> None:
-       self.view.draw(self.model, self.temps_course)
+        self.view.draw(self.model, self.temps_course, self.temps_decompte)
 
     def quit(self) -> None:
         self.running = False
