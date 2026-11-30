@@ -141,3 +141,13 @@ class GameModel:
         if self.state != GameState.RACING or self.circuit is None:
             return
         self.car.update_position()
+
+
+    def get_car_tile(self)->RoadTile | None:
+        """
+        recupere la case du circuit sur laquelle se trouve la voiture
+        """
+        if self.car is None or self.circuit is None:
+            return None
+        return self.circuit.get_tile_at_pixel(self.car.x,self.car.y) #position de la voiture
+    
