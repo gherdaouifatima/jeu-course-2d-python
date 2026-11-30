@@ -1,4 +1,4 @@
-from constants import GameState, GRID_ROWS, GRID_COLS
+from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE
 from model.car import Car
 from model.circuit import Circuit
 from model.road_tile import (RoadTile, Block, grass, road, dirt, ice, start1, start2, checkpoint, finish, boost, void)
@@ -132,15 +132,42 @@ class GameModel:
         if tile.block is not None and tile.block.name=="void":
             return True
         return False
+    
+
+    def teleport_to_checkpoint(self)->None:
+        """
+        ramene la voiture au dernier checkpoint valide
+        """
+        if self.car is None:
+            return
+        #recuperation de la position du dernier checkpoint
+        col,row=self.last_checkpoint
+        #conversion de la position en pixels
+        self.car.x=col*TILE_SIZE
+        self.car.y=row*TILE_SIZE
 
 
     def spawn_car(self) -> None:
         self.car = Car(7, 1)
 
     def update(self) -> None:
+        """
+        mettre a jour la voiture et verifie les blocs du circuit
+        """
         if self.state != GameState.RACING or self.circuit is None:
             return
+        if self.car is None:
+            return
+        #mise a jour de la position de la voiture
         self.car.update_position()
+        #recuperation de la case de la voiture
+        tile=self.get_car_tile()
+        if tile is None:
+            return
+        #verification des checkpoints
+        self.checkpoint(tile)
+        #verification de la ligne d'arrivee
+        self.check_finish(tile)
 
 
     def get_car_tile(self)->RoadTile | None:
