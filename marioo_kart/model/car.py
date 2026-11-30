@@ -127,11 +127,43 @@ class Car:
         # on inverse le sens de rotation en marche arriere
         reverse_sign = -1.0 if longitudinal_speed < -0.2 else 1.0
 
-        delta_angle = (
-            (self.steer_angle / CAR_MAX_STEER_ANGLE)
-            * CAR_TURN_SPEED
-            * speed_factor
-            * reverse_sign
-        )
+      
+        # Ratio de braquage * vitesse angulaire max * facteur de vitesse * sens (marche avant/arriere)
+        delta_angle = ((self.steer_angle / CAR_MAX_STEER_ANGLE) * CAR_TURN_SPEED * speed_factor * reverse_sign )
         self.angle = (self.angle + delta_angle) % 360.0
     
+    
+    # Derapage automatique et frottements :
+    def _apply_drift_and_drag(
+        self,
+        forward_x: float,
+        forward_y: float,
+        lateral_x: float,
+        lateral_y: float,
+        terrain_props: dict[str, float], ) -> tuple[float, float]:
+        """Determine l'etat de drift et applique les frottements du terrain et de l'air."""
+        # Projection du vecteur vitesse (vx, vy) sur l'axe avant et l'axe lateral
+        longitudinal_speed = self.vx * forward_x + self.vy * forward_y
+        lateral_speed = self.vx * lateral_x + self.vy * lateral_y
+        current_speed = math.hypot(self.vx, self.vy)
+
+        # Ecart angulaire entre l'orientation de la voiture et sa trajectoire reelle
+        drift_angle = self._angle_between_vectors_deg( forward_x, forward_y, self.vx, self.vy )
+
+        # Le drift se declenche automatiquement au-dela du seuil du terrain si la voiture roule assez vite
+        self.is_drifting = ( current_speed > 1.2 and drift_angle >= terrain_props["drift_threshold_deg"])
+
+        if self.is_drifting:
+            # En drift, on garde une part de glisse laterale (1 - drift_grip) et on freine via drift_drag
+            lateral_speed *= max(0.0, 1.0 - terrain_props["drift_grip"])
+            longitudinal_speed *= max(0.0, 1.0 - terrain_props["drift_drag"])
+        else:
+            # Hors drift, les pneus reprennent fortement l'adhérence sur l'axe lateral
+            lateral_speed *= 0.25
+
+        # Frottements de l'air appliques aux deux composantes de vitesse
+        air_factor = max(0.0, 1.0 - AIR_DRAG)
+        longitudinal_speed *= air_factor
+        lateral_speed *= air_factor
+
+        return longitudinal_speed, lateral_speed
