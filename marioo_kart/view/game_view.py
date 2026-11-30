@@ -11,9 +11,12 @@ class GameView:
 
     def __init__(self, screen: pygame.Surface):
         self.screen = screen
+        #police d'ecriture
         self.font = pygame.font.SysFont("Arial", 24)
         # on ajoute une police plus grande pour le titre du jeu on est passe de 24 a 50
         self.font_titre = pygame.font.SysFont("Arial", 50, bold=True)
+        # Police pour les informations de course
+        self.font_course = pygame.font.SysFont("Arial", 22, bold=True)
 
         # Le bouton JOUER est selectionne au debut(menu principale)
         self.selection = 0
@@ -30,7 +33,7 @@ class GameView:
 
 
     #Affichage selon l'etat du jeu
-    def draw(self, model: GameModel) -> None:
+    def draw(self, model: GameModel, temps_course=0) -> None:
 
         # On efface l'ecran
         self.screen.fill(COLOR_BG)
@@ -41,13 +44,13 @@ class GameView:
 
         # Si course en cours
         elif model.state == GameState.RACING:
-            self._draw_racing(model)
+            self._draw_racing(model, temps_course)
 
         # Si jeu en pause
         elif model.state == GameState.PAUSE:
 
             # On affiche le circuit et les voitures
-            self._draw_racing(model)
+            self._draw_racing(model, temps_course)
 
             # On superpose le menu pause par-dessus
             self._draw_pause()
@@ -100,7 +103,7 @@ class GameView:
             texte_j2, texte_j2.get_rect(center=(cx, 540)))
 
 
-    def _draw_racing(self, model: GameModel) -> None:
+    def _draw_racing(self, model: GameModel, temps_course=0) -> None:
 
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
@@ -112,10 +115,58 @@ class GameView:
             return
         surf, rect = model.car.get_rotated_sprite()
         self.screen.blit(surf, rect)
+        # Afficher les informations au-dessus du circuit
+        self._draw_race_info(temps_course)
 
 
+    # Afficher les informations pendant la course
+    def _draw_race_info(self, temps_course) -> None:
+
+        # Valeurs provisoires pour tester l'affichage
+        tours_j1 = 2
+        tours_j2 = 1
+        vitesse_j1 = 85
+        vitesse_j2 = 72
+
+
+        # Convertir les millisecondes en minutes et secondes
+        secondes = temps_course // 1000
+        minutes = secondes // 60
+        secondes = secondes % 60
+
+        temps = f"{minutes:02}:{secondes:02}"
+
+        # Joueur 1 en haut a gauche
+        nom_j1 = self.font_course.render("JOUEUR 1", True, COLOR_ACCENT)
+        tours_1 = self.font.render(f"Tours : {tours_j1}/3", True, COLOR_TEXT)
+        vitesse_1 = self.font.render(f"{vitesse_j1} km/h", True, COLOR_TEXT)
+
+        self.screen.blit(nom_j1, (20, 20))
+        self.screen.blit(tours_1, (20, 50))
+        self.screen.blit(vitesse_1, (20, 80))
+
+        # Joueur 2 en haut a droite
+        nom_j2 = self.font_course.render("JOUEUR 2", True, COLOR_ACCENT)
+        tours_2 = self.font.render(f"Tours : {tours_j2}/3", True, COLOR_TEXT)
+        vitesse_2 = self.font.render(f"{vitesse_j2} km/h", True, COLOR_TEXT)
+
+        x = WINDOW_WIDTH - 20
+
+        self.screen.blit(nom_j2, nom_j2.get_rect(topright=(x, 20)))
+        self.screen.blit(tours_2, tours_2.get_rect(topright=(x, 50)))
+        self.screen.blit(vitesse_2, vitesse_2.get_rect(topright=(x, 80)))
+
+        # Chronometre en bas au milieu
+        chrono = self.font_course.render(temps, True, COLOR_TEXT)
+
+        self.screen.blit(
+            chrono,
+            chrono.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT - 35))
+        )
+
+
+        
     
-   
     # afficher le menu pause
     def _draw_pause(self) -> None:
 

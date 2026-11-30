@@ -19,6 +19,9 @@ class GameController:
         self.input_handler = InputHandler()
         self.running = True
 
+         # Temps de course en millisecondes
+        self.temps_course = 0 
+
     def run(self) -> None:
         while self.running:
             self.handle_events()
@@ -122,13 +125,15 @@ class GameController:
 
         # Entree permet de valider le choix
         elif key == pygame.K_RETURN:
-
+            #choisir retour
             if self.view.selection_retour:
                 self.model.state = GameState.MENU
-
+            #choisir jour declenche le chois de cource 
             elif nb > 0:
                 self.model.load_circuit()
                 self.model.state = GameState.RACING
+                # Remettre le chronometre a zero
+                self.temps_course = 0
 
         # Echap permet de revenir au menu principal
         elif key == pygame.K_ESCAPE:
@@ -167,7 +172,11 @@ class GameController:
 
 
     def update(self) -> None:
-        if self.model.state != GameState.RACING:
+
+
+        # Calculer le temps seulement pendant la course
+        if self.model.state == GameState.RACING:
+            self.temps_course += self.clock.get_time()
             return
 
         # les commandes du joueur 1(ZQSD)
