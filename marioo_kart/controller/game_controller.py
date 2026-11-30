@@ -22,6 +22,9 @@ class GameController:
          # Temps de course en millisecondes
         self.temps_course = 0 
 
+        # compte a rebours
+        self.temps_decompte = 0
+
     def run(self) -> None:
         while self.running:
             self.handle_events()
@@ -61,6 +64,10 @@ class GameController:
         # Si jeu en pause
         elif state == GameState.PAUSE:
             self.handle_pause_key(key)
+
+        # Si la course est terminee
+        elif state == GameState.FINISHED:
+            self.handle_finish_key(key)
 
 
 
@@ -132,8 +139,12 @@ class GameController:
             elif nb > 0:
                 self.model.load_circuit()
                 self.model.state = GameState.RACING
+
                 # Remettre le chronometre a zero
                 self.temps_course = 0
+                
+                # Selectionner RETOUR par defaut pour la fin de course
+                self.view.selection_fin = 0
 
         # Echap permet de revenir au menu principal
         elif key == pygame.K_ESCAPE:
@@ -170,14 +181,42 @@ class GameController:
             self.model.state = GameState.RACING
 
 
+    # Gestion des touches du menu de fin
+    def handle_finish_key(self, key: int) -> None:
+
+        # Chaque appui sur une fleche change de bouton
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            # Si RETOUR est selectionne, passer a QUITTER
+            if self.view.selection_fin == 0:
+                self.view.selection_fin = 1
+
+            # Sinon, revenir a RETOUR
+            else:
+                self.view.selection_fin = 0
+
+        # Entree permet de valider le choix
+        elif key == pygame.K_RETURN:
+
+            # Retour au menu principal
+            if self.view.selection_fin == 0:
+                self.model.state = GameState.MENU
+
+            # Quitter le jeu
+            elif self.view.selection_fin == 1:
+                self.quit()
+
+
 
     def update(self) -> None:
 
 
         # Calculer le temps seulement pendant la course
-        if self.model.state == GameState.RACING:
-            self.temps_course += self.clock.get_time()
+        if self.model.state != GameState.RACING:
             return
+
+        # Ajouter le temps ecoule au chronometre
+        self.temps_course += self.clock.get_time()
 
         # les commandes du joueur 1(ZQSD)
         p1_input = self.input_handler.get_inputs(self.input_handler.joueur1)
@@ -194,7 +233,7 @@ class GameController:
             car.accelerate()
 
     def render(self) -> None:
-        self.view.draw(self.model)
+       self.view.draw(self.model, self.temps_course)
 
     def quit(self) -> None:
         self.running = False
