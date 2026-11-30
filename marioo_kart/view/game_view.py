@@ -29,8 +29,11 @@ class GameView:
         # Circuit selectionne par defaut
         self.selection_circuit = 0
         # False = circuit selectionne, True = bouton RETOUR
-        self.selection_retour = False   
-
+        self.selection_retour = False  
+        # Le bouton RETOUR est selectionne au debut dans le menu de la fin
+        self.selection_fin = 0 
+        # Petite police pour les boutons du menu de fin
+        self.font_bouton_fin = pygame.font.SysFont("Arial", 17)
 
     #Affichage selon l'etat du jeu
     def draw(self, model: GameModel, temps_course=0) -> None:
@@ -57,6 +60,17 @@ class GameView:
         #chois du circuit
         elif model.state == GameState.CIRCUIT_SELECTION:
             self._draw_circuit_selection()
+
+        
+        # Si la course est terminee
+        elif model.state == GameState.FINISHED:
+
+            # Afficher le circuit derriere la fenetre
+            self._draw_racing(model, temps_course)
+
+            # Afficher la fenetre de fin
+            self._draw_finish(model.gagnant, temps_course)
+
 
         # On actualise l'affichage
         pygame.display.flip()
@@ -336,3 +350,88 @@ class GameView:
         self.screen.blit(
             texte, texte.get_rect(center=bouton.center)
         )
+
+
+
+
+    # Afficher la fenetre de fin de course
+    def _draw_finish(self, gagnant, temps_course) -> None:
+
+        # Centre de la fenetre
+        cx = WINDOW_WIDTH // 2
+        cy = WINDOW_HEIGHT // 2
+
+        # Petite fenetre au centre
+        panneau = pygame.Rect(cx - 170, cy - 115, 340, 230)
+
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL, panneau, border_radius=12
+        )
+        pygame.draw.rect(
+            self.screen, COLOR_PANEL_BORDER,
+            panneau, 2, border_radius=12
+        )
+
+        # Message de felicitations
+        titre = self.font.render(
+            "FELICITATIONS !", True, COLOR_ACCENT
+        )
+        self.screen.blit(
+            titre, titre.get_rect(center=(cx, cy - 85))
+        )
+
+        # Afficher le gagnant
+        texte_gagnant = self.font.render(
+            f"Le joueur {gagnant} a gagne !", True, COLOR_TEXT
+        )
+        self.screen.blit(
+            texte_gagnant, texte_gagnant.get_rect(center=(cx, cy - 45))
+        )
+
+        # Convertir le temps en minutes et secondes
+        secondes = temps_course // 1000
+        minutes = secondes // 60
+        secondes = secondes % 60
+        temps = f"{minutes:02}:{secondes:02}"
+
+        # Afficher le temps de course
+        texte_temps = self.font.render(
+            f"Temps de course : {temps}", True, COLOR_TEXT
+        )
+        self.screen.blit(
+            texte_temps, texte_temps.get_rect(center=(cx, cy - 10))
+        )
+
+       
+        # Les deux boutons du menu de fin
+        options = [
+            ("RETOUR AU MENU PRINCIPAL", GameState.MENU),
+            ("QUITTER", None)
+        ]
+
+        for i, (label, _) in enumerate(options):
+
+            # Position et taille des boutons
+            y = cy + 35 + i * 50
+            rect = pygame.Rect(cx - 125, y - 17, 250, 34)
+
+            pygame.draw.rect(
+                self.screen, COLOR_BG, rect, border_radius=8
+            )
+            pygame.draw.rect(
+                self.screen, COLOR_PANEL_BORDER,
+                rect, 2, border_radius=8
+            )
+
+            # Le bouton selectionne devient jaune
+            if i == self.selection_fin:
+                couleur = COLOR_ACCENT
+            else:
+                couleur = COLOR_TEXT
+
+            # Afficher le texte du bouton
+            texte = self.font_bouton_fin.render(label, True, couleur)
+            self.screen.blit(
+                texte, texte.get_rect(center=rect.center)
+            )
+

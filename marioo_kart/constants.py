@@ -16,6 +16,8 @@ class GameState:
     RACING = "racing"
     PAUSE = "pause"  
     CIRCUIT_SELECTION = "circuit_selection"
+    FINISHED = "finished"
+    COUNTDOWN = "countdown"
 
 
 # --- Couleurs UI ---
