@@ -141,6 +141,7 @@ class Car:
         lateral_x: float,
         lateral_y: float,
         terrain_props: dict[str, float], ) -> tuple[float, float]:
+        
         """Determine l'etat de drift et applique les frottements du terrain et de l'air."""
         # Projection du vecteur vitesse (vx, vy) sur l'axe avant et l'axe lateral
         longitudinal_speed = self.vx * forward_x + self.vy * forward_y
@@ -154,7 +155,7 @@ class Car:
         self.is_drifting = ( current_speed > 1.2 and drift_angle >= terrain_props["drift_threshold_deg"])
 
         if self.is_drifting:
-            # En drift, on garde une part de glisse laterale (1 - drift_grip) et on freine via drift_drag
+            # En drift, on garde une part de glisse laterale (1 - drift_grip) et on freine via drift_drag :
             lateral_speed *= max(0.0, 1.0 - terrain_props["drift_grip"])
             longitudinal_speed *= max(0.0, 1.0 - terrain_props["drift_drag"])
         else:
@@ -167,3 +168,52 @@ class Car:
         lateral_speed *= air_factor
 
         return longitudinal_speed, lateral_speed
+
+# Mise a jour globale d'une frame :
+    def update_physics(
+        self,
+        throttle: float,
+        steer_input: float,
+        terrain_name: str = DEFAULT_TERRAIN,
+    ) -> None:
+        """Execute une etape de physique : braquage, drift/frottements, rotation, poussee et deplacement."""
+        # Recupere les parametres du terrain courant (avec repli sur le terrain par defaut)
+        terrain_props = TERRAIN_PHYSICS.get(
+            terrain_name, TERRAIN_PHYSICS[DEFAULT_TERRAIN]
+        )
+
+        # Braquage des roues selon la commande
+        self.update_steering(steer_input)
+
+        # Vecteurs courants et application du drift automatique + frottements (terrain et air)
+        (forward_x, forward_y), (lateral_x, lateral_y) = (
+            self._forward_and_lateral_vectors()
+        )
+        longitudinal_speed, lateral_speed = self._apply_drift_and_drag(
+            forward_x, forward_y, lateral_x, lateral_y, terrain_props
+        )
+
+        # Rotation de la caisse selon le braquage et la vitesse longitudinale
+        self.update_rotation(longitudinal_speed)
+
+        # Nouveaux axes apres rotation et mise a jour de la vitesse avant/arriere/frein
+        (forward_x, forward_y), (lateral_x, lateral_y) = (
+            self._forward_and_lateral_vectors()
+        )
+        longitudinal_speed = self.update_longitudinal_speed(
+            throttle, longitudinal_speed, terrain_props["traction"]
+        )
+
+        # Recomposition du vecteur vitesse global dans le repere du jeu
+        self.vx = forward_x * longitudinal_speed + lateral_x * lateral_speed
+        self.vy = forward_y * longitudinal_speed + lateral_y * lateral_speed
+
+        # on evite les micro-glissements residuels quand la voiture est quasi a l'arret
+        if abs(self.vx) < 1e-4 and abs(self.vy) < 1e-4 and throttle == 0:
+            self.vx = 0.0
+            self.vy = 0.0
+
+        # Mise a jour de la vitesse scalaire et de la position (x, y)
+        self.speed = math.hypot(self.vx, self.vy)
+        self.x += self.vx
+        self.y += self.vy
