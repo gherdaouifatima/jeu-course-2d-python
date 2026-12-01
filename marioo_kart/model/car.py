@@ -14,7 +14,7 @@ from constants import (
         TERRAIN_PHYSICS,
         DEFAULT_TERRAIN,
 )
-    
+GRIP_SCALE = 0.87
 class Car:
 
     def __init__(self, start_col: int, start_row: int):
@@ -155,12 +155,12 @@ class Car:
         self.is_drifting = ( current_speed > 1.2 and drift_angle >= terrain_props["drift_threshold_deg"])
 
         if self.is_drifting:
-            # En drift, on garde une part de glisse laterale (1 - drift_grip) et on freine via drift_drag :
-            lateral_speed *= max(0.0, 1.0 - terrain_props["drift_grip"])
+            effective_grip = min(1.0, terrain_props["drift_grip"] * GRIP_SCALE)
+            lateral_speed *= max(0.0, 1.0 - effective_grip)
             longitudinal_speed *= max(0.0, 1.0 - terrain_props["drift_drag"])
         else:
-            # Hors drift, les pneus reprennent fortement l'adhérence sur l'axe lateral
-            lateral_speed *= 0.25
+            normal_grip = min(1.0, 0.75 * GRIP_SCALE)
+            lateral_speed *= max(0.0, 1.0 - normal_grip)
 
         # Frottements de l'air appliques aux deux composantes de vitesse
         air_factor = max(0.0, 1.0 - AIR_DRAG)
@@ -200,9 +200,8 @@ class Car:
         (forward_x, forward_y), (lateral_x, lateral_y) = (
             self._forward_and_lateral_vectors()
         )
-        longitudinal_speed = self.update_longitudinal_speed(
-            throttle, longitudinal_speed, terrain_props["traction"]
-        )
+        effective_traction = terrain_props["traction"] * GRIP_SCALE
+        longitudinal_speed = self.update_longitudinal_speed( throttle, longitudinal_speed, effective_traction)
 
         # Recomposition du vecteur vitesse global dans le repere du jeu
         self.vx = forward_x * longitudinal_speed + lateral_x * lateral_speed
