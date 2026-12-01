@@ -9,10 +9,10 @@ class Terrain:
         self.name=name
         self.color=color
 #definition des types de terrains
-road=Terrain("route",(85,87,95))
-grass=Terrain("herbe",(34,157,80))
-dirt=Terrain("terre",(145,74,32))
-ice=Terrain("glace",(145,211,229))
+road = Terrain("road", (85, 87, 95))
+grass = Terrain("grass", (34, 157, 80))
+dirt = Terrain("dirt", (145, 74, 32))
+ice = Terrain("ice", (145, 211, 229))
 
 class Block:
     """
