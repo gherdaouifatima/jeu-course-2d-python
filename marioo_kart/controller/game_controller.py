@@ -19,6 +19,12 @@ class GameController:
         self.input_handler = InputHandler()
         self.running = True
 
+        # Temps de course en millisecondes
+        self.temps_course = 0 
+
+        # compte a rebours
+        self.temps_decompte = 0
+
     def run(self) -> None:
         while self.running:
             self.handle_events()
@@ -34,35 +40,240 @@ class GameController:
             elif event.type == pygame.KEYDOWN:
                 self.handle_keydown(event.key)
 
+
+    #gestion des touches selon l'etat du jeu
     def handle_keydown(self, key: int) -> None:
 
+        #recuperer l'etat actuel du jeu
         state = self.model.state
 
+        # Si menu principal
         if state == GameState.MENU:
             self.handle_menu_key(key)
 
+        elif state == GameState.CIRCUIT_SELECTION:
+            self.handle_circuit_key(key)
+
+        # Si course  en cours
+        elif state == GameState.RACING:
+
+            # Echap permet de mettre le jeu en pause
+            if key == pygame.K_ESCAPE:
+                self.model.state = GameState.PAUSE
+
+        # Si jeu en pause
+        elif state == GameState.PAUSE:
+            self.handle_pause_key(key)
+
+        # Si la course est terminee
+        elif state == GameState.FINISHED:
+            self.handle_finish_key(key)
+
+
+
+    # gere les touches du menu avec les fleches
     def handle_menu_key(self, key: int) -> None:
-        if key == pygame.K_RETURN:
-            self.model.load_circuit()
-            self.model.state = GameState.RACING
+
+        #chaque apuis sur une fleche bascule sur l'autre bouton
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            if self.view.selection == 0:
+                self.view.selection = 1
+
+            else:
+                self.view.selection = 0
+
+        # Entree : on valide le bouton selectionne
+        elif key == pygame.K_RETURN:
+
+            # Si JOUER est selectionne
+            if self.view.selection == 0:
+                # Ouvrir le menu de selection des circuits avec circuit 1 par defaut
+                self.view.selection_circuit = 0
+                self.view.selection_retour = False
+                self.model.state = GameState.CIRCUIT_SELECTION
+
+            # Si QUITTER est selectionne
+            elif self.view.selection == 1:
+                self.quit()
+
+        # Echap : on quitte directement le jeu
         elif key == pygame.K_ESCAPE:
             self.quit()
 
+
+   # Gestion des touches du menu de choix du circuit
+    def handle_circuit_key(self, key: int) -> None:
+
+        # Nombre de circuits
+        nb = len(self.view.circuits)
+
+        # Chaque appui sur une fleche change la selection
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            # Position actuelle dans le menu
+            if self.view.selection_retour:
+                selection = nb
+            else:
+                selection = self.view.selection_circuit
+
+            # Passer a l'option suivante ou precedente
+            if key == pygame.K_DOWN:
+                selection = (selection + 1) % (nb + 1)
+            else:
+                selection = (selection - 1) % (nb + 1)
+
+            # Verifier si RETOUR est selectionne
+            if selection == nb:
+                self.view.selection_retour = True
+            else:
+                self.view.selection_retour = False
+                self.view.selection_circuit = selection
+
+        # Entree permet de valider le choix
+        elif key == pygame.K_RETURN:
+            #choisir retour
+            if self.view.selection_retour:
+                self.model.state = GameState.MENU
+            #choisir jour declenche le chois de cource 
+            elif nb > 0:
+                self.model.load_circuit()
+
+                # Lancer le compte a rebours
+                self.model.state = GameState.COUNTDOWN
+                self.temps_decompte = 0
+
+                # Remettre le chronometre a zero
+                self.temps_course = 0
+                
+                # Selectionner RETOUR par defaut pour la fin de course
+                self.view.selection_fin = 0
+
+        # Echap permet de revenir au menu principal
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.MENU
+
+
+    # gestion des touches du menu pause
+    def handle_pause_key(self, key: int) -> None:
+
+        #chaque apuis sur une fleche bascule sur l'autre bouton
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            # Si REPRENDRE est selectionne, on passe a QUITTER
+            if self.view.selection_pause == 0:
+                self.view.selection_pause = 1
+
+            # Sinon, on revient a REPRENDRE
+            else:
+                self.view.selection_pause = 0
+
+        # Entree permet de valider le choix
+        elif key == pygame.K_RETURN:
+
+            # Si REPRENDRE est selectionne
+            if self.view.selection_pause == 0:
+                self.model.state = GameState.RACING
+
+            # Si QUITTER est selectionne
+            elif self.view.selection_pause == 1:
+                self.quit()
+
+        # Echap permet de reprendre directement la course
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.RACING
+
+
+    # Gestion des touches du menu de fin
+    def handle_finish_key(self, key: int) -> None:
+
+        # Chaque appui sur une fleche change de bouton
+        if key == pygame.K_DOWN or key == pygame.K_UP:
+
+            # Si RETOUR est selectionne, passer a QUITTER
+            if self.view.selection_fin == 0:
+                self.view.selection_fin = 1
+
+            # Sinon, revenir a RETOUR
+            else:
+                self.view.selection_fin = 0
+
+        # Entree permet de valider le choix
+        elif key == pygame.K_RETURN:
+
+            # Retour au menu principal
+            if self.view.selection_fin == 0:
+                self.model.state = GameState.MENU
+
+            # Quitter le jeu
+            elif self.view.selection_fin == 1:
+                self.quit()
+
+
+
     def update(self) -> None:
+
+        # Gestion du compte a rebours
+        if self.model.state == GameState.COUNTDOWN:
+
+            # Ajouter le temps ecouler
+            self.temps_decompte += self.clock.get_time()
+
+            # Apres 4 secondes, demarrer la course
+            if self.temps_decompte >= 4000:
+                self.model.state = GameState.RACING
+
+            return
+
+
+        # Calculer le temps seulement pendant la course
         if self.model.state != GameState.RACING:
             return
 
-        p1_input = self.input_handler.get_inputs()
+        # Ajouter le temps ecoule au chronometre
+        self.temps_course += self.clock.get_time()
+
+        # les commandes du joueur 1(ZQSD)
+        p1_input = self.input_handler.get_inputs(self.input_handler.joueur1)
+
+        # commandes du joueur 2(les flesh)
+        p2_input = self.input_handler.get_inputs(self.input_handler.joueur2)
+
+        # Recuperer la voiture actuelle
         car = self.model.car
-        self.apply_input(car, p1_input)
+
+        # Appliquer les commandes du joueur 1
+        if car is not None:
+            self.apply_input(car, p1_input)
+
+        # Mettre a jour les autres elements de la course
         self.model.update()
 
+
     def apply_input(self, car, player_input) -> None:
-        if player_input['accelerate']:
-            car.accelerate()
+
+        # Valeurs par defaut
+        throttle = 0
+        steer_input = 0
+
+        # Acceleration et freinage
+        if player_input["accelerate"]:
+            throttle = 1
+        elif player_input["brake"]:
+            throttle = -1
+
+        # Direction de la voiture
+        if player_input["left"]:
+            steer_input = -1
+        elif player_input["right"]:
+            steer_input = 1
+
+        # Envoyer les commandes a la voiture
+        car.update_physics(throttle, steer_input)
+
 
     def render(self) -> None:
-        self.view.draw(self.model)
+        self.view.draw(self.model, self.temps_course, self.temps_decompte)
 
     def quit(self) -> None:
         self.running = False
