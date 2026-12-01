@@ -140,8 +140,14 @@ class GameView:
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
                 sprite = tile.get_sprite(TILE_SIZE)
-                self.screen.blit(
-                    sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
+
+                x = col_idx * TILE_SIZE
+                y = row_idx * TILE_SIZE
+
+                self.screen.blit(sprite, (x, y))
+
+                # Afficher le bloc special de la case
+                self._draw_block(tile, x, y)
 
         # Afficher la voiture
         if model.car is not None:
@@ -151,6 +157,7 @@ class GameView:
 
         # Afficher les informations au-dessus du circuit
         self._draw_race_info(model, temps_course)
+
 
     # Afficher les informations pendant la course
     def _draw_race_info(self, model: GameModel, temps_course) -> None:
@@ -526,3 +533,63 @@ class GameView:
 
         self.screen.blit(chiffre, rect)
 
+
+    def _draw_block(self, tile, x, y):
+        if tile.block is None:
+            return
+
+        nom = tile.block.name
+
+        # Ligne de depart et d'arrivee en damier
+        if nom in ("start1", "start2", "finish"):
+            taille = TILE_SIZE // 8
+            for ligne in range(2):
+                for colonne in range(8):
+                    couleur = (255, 255, 255) if (ligne + colonne) % 2 == 0 else (0, 0, 0)
+
+                    pygame.draw.rect(
+                        self.screen,
+                        couleur,
+                        (x + colonne * taille,
+                        y + TILE_SIZE // 2 - taille + ligne * taille,
+                        taille, taille)
+                    )
+
+        # Checkpoints : bandes jaunes comme un passage pieton
+        elif nom.startswith("checkpoint_"):
+            for i in range(4):
+                pygame.draw.rect(
+                    self.screen,
+                    (255, 220, 0),
+                    (x + 5 + i * 15, y + 15, 9, TILE_SIZE - 30)
+                )
+
+        # Boost : fleche bleue
+        elif nom == "boost":
+            points = [
+                (x + 12, y + 25),
+                (x + 35, y + 25),
+                (x + 35, y + 15),
+                (x + 55, y + 32),
+                (x + 35, y + 49),
+                (x + 35, y + 39),
+                (x + 12, y + 39)
+            ]
+
+            pygame.draw.polygon(self.screen, (0, 180, 255), points)
+
+        # Vide : eau bleue avec des vagues
+        elif nom == "void":
+            pygame.draw.rect(
+                self.screen,
+                (20, 120, 210),
+                (x, y, TILE_SIZE, TILE_SIZE)
+            )
+
+            for i in range(3):
+                pygame.draw.arc(
+                    self.screen,
+                    (130, 220, 255),
+                    (x + 8, y + 8 + i * 18, 48, 15),
+                    0, 3.14, 3
+                )
