@@ -268,8 +268,12 @@ class GameController:
         elif player_input["right"]:
             steer_input = 1
 
-        # Envoyer les commandes a la voiture
-        car.update_physics(throttle, steer_input)
+         # Récupérer le terrain sous la voiture
+        tile = self.model.get_car_tile()
+        terrain_name = tile.terrain.name if tile is not None else "road"
+
+        # Mettre à jour la voiture selon le terrain
+        car.update_physics(throttle, steer_input, terrain_name)
 
 
     def render(self) -> None:
