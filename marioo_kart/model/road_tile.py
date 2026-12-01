@@ -40,7 +40,7 @@ class RoadTile:
         self.sprite: pygame.Surface | None = None
 
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
-        if self.sprite and self.sprite.get_width() == tile_size:
+        if self.sprite is not None and self.sprite.get_size() == (tile_size, tile_size):
             return self.sprite
         surface = pygame.Surface((tile_size, tile_size))
         surface.fill(self.terrain.color)

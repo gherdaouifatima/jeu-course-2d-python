@@ -1,7 +1,7 @@
-from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE
+from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, CAR_MAX_SPEED
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import (RoadTile, Block, grass, road, dirt, ice, start1, start2, checkpoint, finish, boost, void)
+from model.road_tile import RoadTile, Block, grass, road, dirt, ice, start1, start2, boost, void
 
 
 class GameModel:
@@ -16,7 +16,11 @@ class GameModel:
         #les tours
         self.lap_count=0
         #position du dernier checkpoint validé
-        self.last_checkpoint=(7,1)
+        self.last_checkpoint=(3,1)
+        #eviter de declancher le boost ou de compter un tour plusieurs fois lorsque la voiture reste sur la meme case
+        self.on_boost = False
+        self.on_finish = False
+        self.has_left_start = False
 
 
     def load_circuit(self) -> None:
@@ -25,6 +29,12 @@ class GameModel:
         self.build_track(grid)
         self.place_blocks(grid)
         self.circuit = Circuit(grid=grid)
+        self.next_checkpoints = 0
+        self.lap_count = 0
+        self.last_checkpoint = (3, 1)
+        self.on_boost = False
+        self.on_finish = False
+        self.has_left_start = False
         self.spawn_car()
 
     
@@ -83,8 +93,6 @@ class GameModel:
         #points de passage
         grid[3][13].block=Block("checkpoint_0")
         grid[6][1].block=Block("checkpoint_1")
-        #ligne d'arrivee
-        grid[10][7].block=finish
         #bloc d'acceleration
         grid[6][12].block=boost
         #le vide
@@ -107,7 +115,7 @@ class GameModel:
         """
         verifie si le joueur valide un tour
         """
-        if tile.block is not None and tile.block.name=="finish":
+        if (tile.col, tile.row) in [(3, 1), (4, 1)]:
             #tour validé si les checkpoints sont franchis
             if self.next_checkpoints == self.total_checkpoints:
                 self.lap_count+=1
@@ -149,6 +157,9 @@ class GameModel:
         self.car.vx = 0.0
         self.car.vy = 0.0
         self.car.speed = 0.0
+        self.on_boost = False
+        self.on_finish = False
+        self.has_left_start = True
 
 
     def spawn_car(self) -> None:
@@ -171,10 +182,25 @@ class GameModel:
         if self.check_void(tile):
             self.teleport_to_checkpoint()
             return
-        #verification des checkpoints
+        # Verification des checkpoints
         self.check_checkpoint(tile)
-        #verification de la ligne d'arrivee
-        self.check_finish(tile)
+
+        # Verification du boost
+        if self.check_boost(tile):
+            if not self.on_boost:
+                self.apply_boost()
+            self.on_boost = True
+        else:
+            self.on_boost = False
+
+        # Verification de la ligne d'arrivee
+        if (tile.col, tile.row) in [(3, 1), (4, 1)]:
+            if self.has_left_start and not self.on_finish:
+                self.check_finish(tile)
+            self.on_finish = True
+        else:
+            self.on_finish = False
+            self.has_left_start = True
 
 
     def get_car_tile(self)->RoadTile | None:
@@ -184,4 +210,13 @@ class GameModel:
         if self.car is None or self.circuit is None:
             return None
         return self.circuit.get_tile_at_pixel(self.car.x,self.car.y) #position de la voiture
+    
+    def apply_boost(self) -> None:
+        """
+        Augmente la vitesse de la voiture lorsqu'elle passe sur un bloc boost.
+        """
+        if self.car is None:
+            return
+
+        self.car.speed = min(self.car.speed + 2.0, CAR_MAX_SPEED)
     
