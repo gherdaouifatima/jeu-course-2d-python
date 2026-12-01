@@ -1,7 +1,7 @@
-from constants import GameState, GRID_ROWS, GRID_COLS
+from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import RoadTile, grass, road, dirt, ice
+from model.road_tile import (RoadTile, Block, grass, road, dirt, ice, start1, start2, checkpoint, finish, boost, void)
 
 
 class GameModel:
@@ -10,11 +10,20 @@ class GameModel:
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
         self.car: Car | None = None
+        #les checkpoints
+        self.total_checkpoints=2
+        self.next_checkpoints=0
+        #les tours
+        self.lap_count=0
+        #position du dernier checkpoint validé
+        self.last_checkpoint=(7,1)
+
 
     def load_circuit(self) -> None:
         grid = [[RoadTile(col=col_idx, row=row_idx)
                 for col_idx in range(GRID_COLS)] for row_idx in range(GRID_ROWS)]
         self.build_track(grid)
+        self.place_blocks(grid)
         self.circuit = Circuit(grid=grid)
         self.spawn_car()
 
@@ -28,14 +37,14 @@ class GameModel:
         # Chaque caractère représente une case de la grille.
         layout = [
             "GGGGGGGGGGGGGGGG",
-            "GGGRRRRRRRRRRGGG",
-            "GGRRRRRRRRRRRRGG",
+            "GGGRRIIIRRRRRGGG",
+            "GGRRRDDRRRRRRRGG",
             "GRRRRGGGGGGRRRRG",
+            "GDRRGGGGGGGGIRRG",
             "GRRRGGGGGGGGRRRG",
             "GRRRGGGGGGGGRRRG",
             "GRRRGGGGGGGGRRRG",
-            "GRRRGGGGGGGGRRRG",
-            "GRRRRGGGGGGRRRRG",
+            "GRRRRGGGGGGRRIRG",
             "GGRRRRRRRRRRRRGG",
             "GGGRRRRRRRRRRGGG",
             "GGGGGGGGGGGGGGGG"
@@ -63,11 +72,117 @@ class GameModel:
                 # avec la nouvelle couleur du terrain.
                 grid[row_idx][col_idx].sprite = None
 
+    
+    def place_blocks(self,grid:list[list[RoadTile]])->None:
+        """
+        Placer les blocs sur les cases du circuit
+        """
+        #Positions de depart
+        grid[1][3].block=start1
+        grid[1][4].block=start2
+        #points de passage
+        grid[3][13].block=Block("checkpoint_0")
+        grid[6][1].block=Block("checkpoint_1")
+        #ligne d'arrivee
+        grid[10][7].block=finish
+        #bloc d'acceleration
+        grid[6][12].block=boost
+        #le vide
+        grid[9][6].block=void
+
+    
+    def check_checkpoint(self,tile:RoadTile)->None:
+        """
+        verifie si le joueur franchit le prochain checkpoint
+        """
+        if self.next_checkpoints < self.total_checkpoints:
+            if tile.block is not None:
+                if tile.block.name==f"checkpoint_{self.next_checkpoints}":
+                    self.next_checkpoints+=1 #checkpoint validé
+                    self.last_checkpoint=(tile.col,tile.row) #memorise sa position
+
+
+
+    def check_finish(self,tile:RoadTile)->bool:
+        """
+        verifie si le joueur valide un tour
+        """
+        if tile.block is not None and tile.block.name=="finish":
+            #tour validé si les checkpoints sont franchis
+            if self.next_checkpoints == self.total_checkpoints:
+                self.lap_count+=1
+                #reintialise les checkpoints pour le tour suivant
+                self.next_checkpoints=0
+                return True
+        return False
+    
+
+    def check_boost(self,tile:RoadTile)->bool:
+        """
+        verifie si la case contient un bloc de boost
+        """
+        if tile.block is not None and tile.block.name=="boost":
+            return True
+        return False
+    
+    def check_void(self,tile:RoadTile)->bool:
+        """
+        verifie si la case contient un bloc de vide
+        """
+        if tile.block is not None and tile.block.name=="void":
+            return True
+        return False
+    
+
+    def teleport_to_checkpoint(self)->None:
+        """
+        ramene la voiture au dernier checkpoint valide
+        """
+        if self.car is None:
+            return
+        #recuperation de la position du dernier checkpoint
+        col,row=self.last_checkpoint
+        #conversion de la position en pixels
+        self.car.x=col*TILE_SIZE
+        self.car.y=row*TILE_SIZE
+        # Remise à zero de la vitesse
+        self.car.vx = 0.0
+        self.car.vy = 0.0
+        self.car.speed = 0.0
+
 
     def spawn_car(self) -> None:
         self.car = Car(7, 1)
 
     def update(self) -> None:
+        """
+        mettre a jour la voiture et verifie les blocs du circuit
+        """
         if self.state != GameState.RACING or self.circuit is None:
             return
+        if self.car is None:
+            return
+        #mise a jour de la position de la voiture
         self.car.update_position()
+        #recuperation de la case de la voiture
+        tile=self.get_car_tile()
+        if tile is None:
+            return
+        #verification du bloc de vide
+        if self.check_void(tile):
+            self.teleport_to_checkpoint()
+            return
+        #verification des checkpoints
+        self.checkpoint(tile)
+        #verification de la ligne d'arrivee
+        self.check_finish(tile)
+
+
+    def get_car_tile(self)->RoadTile | None:
+        """
+        recupere la case du circuit sur laquelle se trouve la voiture
+        """
+        if self.car is None or self.circuit is None:
+            return None
+        return self.circuit.get_tile_at_pixel(self.car.x,self.car.y) #position de la voiture
+    
