@@ -242,3 +242,11 @@ class Car:
         )
 
         return sprite
+# 
+    def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
+        """Retourne l'image pivotee de la voiture et son rectangle centre sur (self.x, self.y)"""
+
+        rotated = pygame.transform.rotate(self.sprite, -self.angle)
+        rect = rotated.get_rect(center=(self.x, self.y))
+        
+        return rotated, rect
