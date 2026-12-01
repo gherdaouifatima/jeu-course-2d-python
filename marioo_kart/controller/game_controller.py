@@ -59,6 +59,8 @@ class GameController:
 
             # Echap permet de mettre le jeu en pause
             if key == pygame.K_ESCAPE:
+                # Selectionner REPRENDRE par defaut
+                self.view.selection_pause = 0
                 self.model.state = GameState.PAUSE
 
         # Si jeu en pause
@@ -138,6 +140,9 @@ class GameController:
             #choisir jour declenche le chois de cource 
             elif nb > 0:
                 self.model.load_circuit()
+
+                # Charger le circuit selectionne
+                # self.model.load_circuit(self.view.selection_circuit)
 
                 # Lancer le compte a rebours
                 self.model.state = GameState.COUNTDOWN
@@ -246,8 +251,18 @@ class GameController:
         if car is not None:
             self.apply_input(car, p1_input)
 
+        # Recuperer la voiture du joueur 2
+        # car2 = self.model.car2
+
+        # Appliquer les commandes du joueur 2
+        # if car2 is not None:
+        #     self.apply_input(car2, p2_input)
+
+
         # Mettre a jour les autres elements de la course
         self.model.update()
+
+
 
 
     def apply_input(self, car, player_input) -> None:
@@ -271,6 +286,10 @@ class GameController:
          # Récupérer le terrain sous la voiture
         tile = self.model.get_car_tile()
         terrain_name = tile.terrain.name if tile is not None else "road"
+
+        # Recuperer le terrain sous la voiture concernee
+        #tile = self.model.circuit.get_tile_at_pixel(car.x, car.y)
+        #terrain_name = tile.terrain.name if tile is not None else "road"
 
         # Mettre à jour la voiture selon le terrain
         car.update_physics(throttle, steer_input, terrain_name)
