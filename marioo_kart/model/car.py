@@ -217,3 +217,28 @@ class Car:
         self.speed = math.hypot(self.vx, self.vy)
         self.x += self.vx
         self.y += self.vy
+        
+        
+    # initialiser l'apparence de la voiture   
+    def build_sprite(self) -> pygame.Surface:
+        """Cree l'image rectangulaire de la voiture selon CAR_WIDTH et CAR_HEIGHT."""
+        # Surface transparente pour garder une rotation propre sans fond noir
+        sprite = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
+
+        # Corps principal de la voiture
+        pygame.draw.rect(
+            sprite,
+            (220, 50, 50),
+            (0, 0, CAR_WIDTH, CAR_HEIGHT),
+            border_radius=5,
+        )
+
+        # Repere visuel a l'avant de la voiture pour distinguer le sens de marche
+        pygame.draw.rect(
+            sprite,
+            (255, 220, 120),
+            (4, 2, CAR_WIDTH - 8, 8),
+            border_radius=2,
+        )
+
+        return sprite
