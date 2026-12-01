@@ -24,8 +24,8 @@ class GameView:
         self.selection_pause = 0
 
         # Liste provisoire des circuits
-        #self.circuits = [ "Circuit 1", "Circuit 2", "Circuit 3", "Circuit 4"]
-        self.circuits = [ "Circuit 1"]
+        self.circuits = [ "Circuit 1", "Circuit 2", "Circuit 3", "Circuit 4"]
+        #self.circuits = [ "Circuit 1"]
         # Circuit selectionne par defaut
         self.selection_circuit = 0
         # False = circuit selectionne, True = bouton RETOUR
@@ -262,6 +262,52 @@ class GameView:
             )
 
 
+    # Dessiner un aperçu du circuit
+    def _draw_circuit_preview(self, image_rect):
+
+        from model.road_tile import RoadTile
+        from model.game_model import GameModel
+        from constants import GRID_ROWS, GRID_COLS
+
+        # On cree une grille vide
+        grid = [
+            [RoadTile(col, row) for col in range(GRID_COLS)]
+            for row in range(GRID_ROWS)
+        ]
+
+        # On recupere le trace du circuit
+        modele = GameModel()
+        modele.build_track(grid)
+
+        # Taille des cases dans l'aperçu
+        taille = min(
+            image_rect.width // GRID_COLS,
+            image_rect.height // GRID_ROWS
+        )
+
+        # Dimensions de l'aperçu
+        largeur = GRID_COLS * taille
+        hauteur = GRID_ROWS * taille
+
+        # Centrer l'aperçu dans le rectangle
+        debut_x = image_rect.x + (image_rect.width - largeur) // 2
+        debut_y = image_rect.y + (image_rect.height - hauteur) // 2
+
+        # Dessiner chaque case avec sa couleur
+        for row in range(GRID_ROWS):
+            for col in range(GRID_COLS):
+
+                terrain = grid[row][col].terrain
+
+                rect = pygame.Rect(
+                    debut_x + col * taille,
+                    debut_y + row * taille,
+                    taille,
+                    taille
+                )
+
+                pygame.draw.rect(self.screen, terrain.color, rect)
+
 
     # Afficher le menu de choix du circuit
     def _draw_circuit_selection(self) -> None:
@@ -328,16 +374,9 @@ class GameView:
             image_rect, 2, border_radius=8
         )
 
-        # Image provisoire en attendant les vrais circuits
+        # Afficher l'aperçu du circuit
         if len(self.circuits) > 0:
-            nom = self.circuits[self.selection_circuit]
-
-            texte = self.font.render(
-                "Image de " + nom, True, COLOR_TEXT
-            )
-            self.screen.blit(
-                texte, texte.get_rect(center=image_rect.center)
-            )
+            self._draw_circuit_preview(image_rect)
 
         # Bouton RETOUR en bas au milieu
         cx = WINDOW_WIDTH // 2
