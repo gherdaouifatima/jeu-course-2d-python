@@ -150,15 +150,21 @@ class GameView:
             self.screen.blit(surf, rect)
 
         # Afficher les informations au-dessus du circuit
-        self._draw_race_info(temps_course)
+        self._draw_race_info(model, temps_course)
 
     # Afficher les informations pendant la course
-    def _draw_race_info(self, temps_course) -> None:
+    def _draw_race_info(self, model: GameModel, temps_course) -> None:
 
-        # Valeurs provisoires pour tester l'affichage
-        tours_j1 = 2
+        # Recuperer les informations du joueur 1
+        tours_j1 = model.lap_count
+
+        if model.car is not None:
+            vitesse_j1 = model.car.speed
+        else:
+            vitesse_j1 = 0
+
+        # Valeurs provisoires du joueur 2
         tours_j2 = 1
-        vitesse_j1 = 85
         vitesse_j2 = 72
 
 
@@ -172,7 +178,7 @@ class GameView:
         # Joueur 1 en haut a gauche
         nom_j1 = self.font_course.render("JOUEUR 1", True, COLOR_ACCENT)
         tours_1 = self.font.render(f"Tours : {tours_j1}/3", True, COLOR_TEXT)
-        vitesse_1 = self.font.render(f"{vitesse_j1} km/h", True, COLOR_TEXT)
+        vitesse_1 = self.font.render(f"{vitesse_j1:.1f} px/image", True, COLOR_TEXT)
 
         self.screen.blit(nom_j1, (20, 20))
         self.screen.blit(tours_1, (20, 50))
