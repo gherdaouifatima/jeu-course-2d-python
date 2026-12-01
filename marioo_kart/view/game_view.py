@@ -133,19 +133,24 @@ class GameView:
 
     def _draw_racing(self, model: GameModel, temps_course=0) -> None:
 
+        if model.circuit is None:
+            return
+
+        # Afficher les terrains du circuit
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
                 sprite = tile.get_sprite(TILE_SIZE)
                 self.screen.blit(
                     sprite, (col_idx * TILE_SIZE, row_idx * TILE_SIZE))
 
-        if model.circuit is None:
-            return
-        surf, rect = model.car.get_rotated_sprite()
-        self.screen.blit(surf, rect)
+        # Afficher la voiture
+        if model.car is not None:
+            # Faire tourner l'image selon l'angle de la voiture
+            surf, rect = model.car.get_rotated_sprite()
+            self.screen.blit(surf, rect)
+
         # Afficher les informations au-dessus du circuit
         self._draw_race_info(temps_course)
-
 
     # Afficher les informations pendant la course
     def _draw_race_info(self, temps_course) -> None:
