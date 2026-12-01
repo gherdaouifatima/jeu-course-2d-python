@@ -16,7 +16,7 @@ class GameModel:
         #les tours
         self.lap_count=0
         #position du dernier checkpoint validé
-        self.last_checkpoint=(3,1)
+        self.last_checkpoint = (2, 3)
         #eviter de declancher le boost ou de compter un tour plusieurs fois lorsque la voiture reste sur la meme case
         self.on_boost = False
         self.on_finish = False
@@ -31,7 +31,7 @@ class GameModel:
         self.circuit = Circuit(grid=grid)
         self.next_checkpoints = 0
         self.lap_count = 0
-        self.last_checkpoint = (3, 1)
+        self.last_checkpoint = (2, 3)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
@@ -47,8 +47,8 @@ class GameModel:
         # Chaque caractère représente une case de la grille.
         layout = [
             "GGGGGGGGGGGGGGGG",
-            "GGGRRIIIRRRRRGGG",
-            "GGRRRDDRRRRRRRGG",
+            "GGGRRRIIIRRRRGGG",
+            "GGRRRRDDRRRRRRGG",
             "GRRRRGGGGGGRRRRG",
             "GDRRGGGGGGGGIRRG",
             "GRRRGGGGGGGGRRRG",
@@ -87,9 +87,9 @@ class GameModel:
         """
         Placer les blocs sur les cases du circuit
         """
-        #Positions de depart
-        grid[1][3].block=start1
-        grid[1][4].block=start2
+        # Positions de depart : ligne verticale
+        grid[3][1].block = start1
+        grid[3][2].block = start2
         #points de passage
         grid[3][13].block=Block("checkpoint_0")
         grid[6][1].block=Block("checkpoint_1")
@@ -115,7 +115,7 @@ class GameModel:
         """
         verifie si le joueur valide un tour
         """
-        if (tile.col, tile.row) in [(3, 1), (4, 1)]:
+        if (tile.col, tile.row) in [(1, 3), (2, 3)]:
             #tour validé si les checkpoints sont franchis
             if self.next_checkpoints == self.total_checkpoints:
                 self.lap_count+=1
@@ -163,7 +163,7 @@ class GameModel:
 
 
     def spawn_car(self) -> None:
-        self.car = Car(3, 1)
+        self.car = Car(2, 3)
 
     def update(self) -> None:
         """
@@ -194,7 +194,7 @@ class GameModel:
             self.on_boost = False
 
         # Verification de la ligne d'arrivee
-        if (tile.col, tile.row) in [(3, 1), (4, 1)]:
+        if (tile.col, tile.row) in [(1, 3), (2, 3)]:
             if self.has_left_start and not self.on_finish:
                 self.check_finish(tile)
             self.on_finish = True
