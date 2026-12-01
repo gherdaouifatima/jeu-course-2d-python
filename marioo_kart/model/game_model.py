@@ -143,8 +143,8 @@ class GameModel:
         #recuperation de la position du dernier checkpoint
         col,row=self.last_checkpoint
         #conversion de la position en pixels
-        self.car.x=col*TILE_SIZE
-        self.car.y=row*TILE_SIZE
+        self.car.x = col * TILE_SIZE + TILE_SIZE // 2
+        self.car.y = row * TILE_SIZE + TILE_SIZE // 2
         # Remise à zero de la vitesse
         self.car.vx = 0.0
         self.car.vy = 0.0
@@ -152,7 +152,7 @@ class GameModel:
 
 
     def spawn_car(self) -> None:
-        self.car = Car(7, 1)
+        self.car = Car(3, 1)
 
     def update(self) -> None:
         """
@@ -162,18 +162,17 @@ class GameModel:
             return
         if self.car is None:
             return
-        #mise a jour de la position de la voiture
-        self.car.update_position()
         #recuperation de la case de la voiture
-        tile=self.get_car_tile()
+        tile = self.get_car_tile()
         if tile is None:
+            self.teleport_to_checkpoint()
             return
         #verification du bloc de vide
         if self.check_void(tile):
             self.teleport_to_checkpoint()
             return
         #verification des checkpoints
-        self.checkpoint(tile)
+        self.check_checkpoint(tile)
         #verification de la ligne d'arrivee
         self.check_finish(tile)
 
