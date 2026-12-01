@@ -237,16 +237,40 @@ class GameController:
         p1_input = self.input_handler.get_inputs(self.input_handler.joueur1)
 
         # commandes du joueur 2(les flesh)
-
         p2_input = self.input_handler.get_inputs(self.input_handler.joueur2)
+
+        # Recuperer la voiture actuelle
         car = self.model.car
 
-        self.apply_input(car, p1_input)
+        # Appliquer les commandes du joueur 1
+        if car is not None:
+            self.apply_input(car, p1_input)
+
+        # Mettre a jour les autres elements de la course
         self.model.update()
 
+
     def apply_input(self, car, player_input) -> None:
-        if player_input['accelerate']:
-            car.accelerate()
+
+        # Valeurs par defaut
+        throttle = 0
+        steer_input = 0
+
+        # Acceleration et freinage
+        if player_input["accelerate"]:
+            throttle = 1
+        elif player_input["brake"]:
+            throttle = -1
+
+        # Direction de la voiture
+        if player_input["left"]:
+            steer_input = -1
+        elif player_input["right"]:
+            steer_input = 1
+
+        # Envoyer les commandes a la voiture
+        car.update_physics(throttle, steer_input)
+
 
     def render(self) -> None:
         self.view.draw(self.model, self.temps_course, self.temps_decompte)
