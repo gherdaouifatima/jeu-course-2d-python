@@ -40,6 +40,10 @@ class GameView:
         # Grande police pour le compte a rebours
         self.font_decompte = pygame.font.SysFont("Arial", 100, bold=True)
 
+        # Sauvegarde de l'apercu du circuit
+        self.apercu_circuit = None
+        self.ancien_circuit = None
+
     #Affichage selon l'etat du jeu
     def draw(self, model: GameModel, temps_course=0, temps_decompte=0) -> None:
 
@@ -155,6 +159,11 @@ class GameView:
             surf, rect = model.car.get_rotated_sprite()
             self.screen.blit(surf, rect)
 
+        # Afficher la voiture du joueur 2
+        # if model.car2 is not None:
+        #     surf, rect = model.car2.get_rotated_sprite()
+        #     self.screen.blit(surf, rect)
+
         # Afficher les informations au-dessus du circuit
         self._draw_race_info(model, temps_course)
 
@@ -173,6 +182,13 @@ class GameView:
         # Valeurs provisoires du joueur 2
         tours_j2 = 1
         vitesse_j2 = 72
+
+
+        # Recuperer les informations du joueur 2
+        # tours_j2 = model.lap_count2
+
+        # if model.car2 is not None:
+        #     vitesse_j2 = model.car2.speed
 
 
         # Convertir les millisecondes en minutes et secondes
@@ -195,6 +211,7 @@ class GameView:
         nom_j2 = self.font_course.render("JOUEUR 2", True, COLOR_ACCENT)
         tours_2 = self.font.render(f"Tours : {tours_j2}/3", True, COLOR_TEXT)
         vitesse_2 = self.font.render(f"{vitesse_j2} km/h", True, COLOR_TEXT)
+        #vitesse_2 = self.font.render(f"{vitesse_j2:.1f} px/image", True, COLOR_TEXT)
 
         x = WINDOW_WIDTH - 20
 
@@ -287,6 +304,12 @@ class GameView:
         from model.game_model import GameModel
         from constants import GRID_ROWS, GRID_COLS
 
+        # Si le circuit n'a pas change, afficher l'ancien apercu
+        if self.apercu_circuit is not None and self.ancien_circuit == self.selection_circuit:
+            rect = self.apercu_circuit.get_rect(center=image_rect.center)
+            self.screen.blit(self.apercu_circuit, rect)
+            return
+        
         # On cree une grille vide
         grid = [
             [RoadTile(col, row) for col in range(GRID_COLS)]
@@ -297,34 +320,56 @@ class GameView:
         modele = GameModel()
         modele.build_track(grid)
 
-        # Taille des cases dans l'aperçu
+        # On place les blocs du circuit
+        modele.place_blocks(grid)
+
+        # Creer une surface pour dessiner le circuit
+        apercu = pygame.Surface(
+            (GRID_COLS * TILE_SIZE, GRID_ROWS * TILE_SIZE)
+        )
+
+        # Sauvegarder la surface principale
+        ecran = self.screen
+
+        # Dessiner sur la surface de l'apercu
+        self.screen = apercu
+
+        for row in range(GRID_ROWS):
+            for col in range(GRID_COLS):
+
+                tile = grid[row][col]
+
+                x = col * TILE_SIZE
+                y = row * TILE_SIZE
+
+                # Afficher le terrain
+                sprite = tile.get_sprite(TILE_SIZE)
+                self.screen.blit(sprite, (x, y))
+
+                # Afficher les blocs
+                self._draw_block(tile, x, y)
+
+        # Recuperer la surface principale
+        self.screen = ecran
+
+        # Calculer la taille des cases dans l'apercu
         taille = min(
             image_rect.width // GRID_COLS,
             image_rect.height // GRID_ROWS
         )
 
-        # Dimensions de l'aperçu
-        largeur = GRID_COLS * taille
-        hauteur = GRID_ROWS * taille
+        # Reduire la taille du circuit
+        apercu = pygame.transform.scale(
+            apercu, (GRID_COLS * taille, GRID_ROWS * taille)
+        )
 
-        # Centrer l'aperçu dans le rectangle
-        debut_x = image_rect.x + (image_rect.width - largeur) // 2
-        debut_y = image_rect.y + (image_rect.height - hauteur) // 2
+        # Sauvegarder l'apercu et le numero du circuit
+        self.apercu_circuit = apercu
+        self.ancien_circuit = self.selection_circuit
 
-        # Dessiner chaque case avec sa couleur
-        for row in range(GRID_ROWS):
-            for col in range(GRID_COLS):
-
-                terrain = grid[row][col].terrain
-
-                rect = pygame.Rect(
-                    debut_x + col * taille,
-                    debut_y + row * taille,
-                    taille,
-                    taille
-                )
-
-                pygame.draw.rect(self.screen, terrain.color, rect)
+        # Centrer et afficher l'apercu
+        rect = apercu.get_rect(center=image_rect.center)
+        self.screen.blit(apercu, rect)
 
 
     # Afficher le menu de choix du circuit
