@@ -32,6 +32,10 @@ class GameModel:
         self.on_finish2 = False
         self.has_left_start2 = False
 
+        #affichage du gagnant
+        self.laps_to_win = 3
+        self.winner = None
+
 
 
     def load_circuit(self) -> None:
@@ -40,6 +44,7 @@ class GameModel:
         self.build_track(grid)
         self.place_blocks(grid)
         self.circuit = Circuit(grid=grid)
+        self.winner = None
 
         # Réinitialisation du joueur 1
         self.next_checkpoints = 0
@@ -150,12 +155,16 @@ class GameModel:
                 self.lap_count+=1
                 #reintialise les checkpoints pour le tour suivant
                 self.next_checkpoints=0
+                if self.lap_count >= self.laps_to_win and self.winner is None:
+                    self.winner = 1
                 return True
             
             elif joueur==2 and self.next_checkpoints2 == self.total_checkpoints:
                 self.lap_count2+=1
                 #reintialise les checkpoints pour le tour suivant
                 self.next_checkpoints2=0
+                if self.lap_count2 >= self.laps_to_win and self.winner is None:
+                    self.winner = 2
                 return True
         return False
     
@@ -216,6 +225,9 @@ class GameModel:
         Mettre à jour les deux voitures et vérifier les blocs du circuit.
         """
         if self.state != GameState.RACING or self.circuit is None:
+            return
+        
+        if self.winner is not None:
             return
 
         # Mise à jour du joueur 1

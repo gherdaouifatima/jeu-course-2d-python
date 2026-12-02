@@ -261,6 +261,8 @@ class GameController:
 
         # Mettre a jour les autres elements de la course
         self.model.update()
+        if self.model.winner is not None:
+            self.model.state = GameState.FINISHED
 
 
 

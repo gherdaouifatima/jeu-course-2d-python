@@ -78,7 +78,7 @@ class GameView:
             self._draw_racing(model, temps_course)
 
             # Afficher la fenetre de fin
-            self._draw_finish(model.gagnant, temps_course)
+            self._draw_finish(model.winner, temps_course)
 
         # Si le compte a rebours est en cours
         elif model.state == GameState.COUNTDOWN:
