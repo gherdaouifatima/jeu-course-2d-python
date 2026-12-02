@@ -230,7 +230,7 @@ class Car:
         pygame.draw.rect(
             sprite,
             (220, 50, 50),
-            (0, 0, CAR_WIDTH, CAR_HEIGHT),
+            (0, 0, length, width),
             border_radius=5,
         )
 
