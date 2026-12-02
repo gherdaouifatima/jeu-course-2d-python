@@ -160,9 +160,9 @@ class GameView:
             self.screen.blit(surf, rect)
 
         # Afficher la voiture du joueur 2
-        # if model.car2 is not None:
-        #     surf, rect = model.car2.get_rotated_sprite()
-        #     self.screen.blit(surf, rect)
+        if model.car2 is not None:
+            surf, rect = model.car2.get_rotated_sprite()
+            self.screen.blit(surf, rect)
 
         # Afficher les informations au-dessus du circuit
         self._draw_race_info(model, temps_course)
@@ -185,10 +185,10 @@ class GameView:
 
 
         # Recuperer les informations du joueur 2
-        # tours_j2 = model.lap_count2
+        tours_j2 = model.lap_count2
 
-        # if model.car2 is not None:
-        #     vitesse_j2 = model.car2.speed
+        if model.car2 is not None:
+            vitesse_j2 = model.car2.speed
 
 
         # Convertir les millisecondes en minutes et secondes
@@ -210,8 +210,8 @@ class GameView:
         # Joueur 2 en haut a droite
         nom_j2 = self.font_course.render("JOUEUR 2", True, COLOR_ACCENT)
         tours_2 = self.font.render(f"Tours : {tours_j2}/3", True, COLOR_TEXT)
-        vitesse_2 = self.font.render(f"{vitesse_j2} km/h", True, COLOR_TEXT)
-        #vitesse_2 = self.font.render(f"{vitesse_j2:.1f} px/image", True, COLOR_TEXT)
+        #vitesse_2 = self.font.render(f"{vitesse_j2} km/h", True, COLOR_TEXT)
+        vitesse_2 = self.font.render(f"{vitesse_j2:.1f} px/image", True, COLOR_TEXT)
 
         x = WINDOW_WIDTH - 20
 

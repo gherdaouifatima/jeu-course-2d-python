@@ -252,11 +252,11 @@ class GameController:
             self.apply_input(car, p1_input)
 
         # Recuperer la voiture du joueur 2
-        # car2 = self.model.car2
+        car2 = self.model.car2
 
         # Appliquer les commandes du joueur 2
-        # if car2 is not None:
-        #     self.apply_input(car2, p2_input)
+        if car2 is not None:
+            self.apply_input(car2, p2_input)
 
 
         # Mettre a jour les autres elements de la course
@@ -284,12 +284,12 @@ class GameController:
             steer_input = 1
 
          # Récupérer le terrain sous la voiture
-        tile = self.model.get_car_tile()
-        terrain_name = tile.terrain.name if tile is not None else "road"
+        #tile = self.model.get_car_tile()
+        #terrain_name = tile.terrain.name if tile is not None else "road"
 
         # Recuperer le terrain sous la voiture concernee
-        #tile = self.model.circuit.get_tile_at_pixel(car.x, car.y)
-        #terrain_name = tile.terrain.name if tile is not None else "road"
+        tile = self.model.circuit.get_tile_at_pixel(car.x, car.y)
+        terrain_name = tile.terrain.name if tile is not None else "road"
 
         # Mettre à jour la voiture selon le terrain
         car.update_physics(throttle, steer_input, terrain_name)

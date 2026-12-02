@@ -9,18 +9,29 @@ class GameModel:
     def __init__(self):
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
+
+        # Les deux voitures
         self.car: Car | None = None
-        #les checkpoints
-        self.total_checkpoints=2
-        self.next_checkpoints=0
-        #les tours
-        self.lap_count=0
-        #position du dernier checkpoint validé
-        self.last_checkpoint = (3, 1)
-        #eviter de declancher le boost ou de compter un tour plusieurs fois lorsque la voiture reste sur la meme case
+        self.car2: Car | None = None
+
+        self.total_checkpoints = 2
+
+        # Progression du joueur 1
+        self.next_checkpoints = 0
+        self.lap_count = 0
+        self.last_checkpoint = (5, 1)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
+
+        # Progression du joueur 2
+        self.next_checkpoints2 = 0
+        self.lap_count2 = 0
+        self.last_checkpoint2 = (5, 2)
+        self.on_boost2 = False
+        self.on_finish2 = False
+        self.has_left_start2 = False
+
 
 
     def load_circuit(self) -> None:
@@ -29,12 +40,23 @@ class GameModel:
         self.build_track(grid)
         self.place_blocks(grid)
         self.circuit = Circuit(grid=grid)
+
+        # Réinitialisation du joueur 1
         self.next_checkpoints = 0
         self.lap_count = 0
-        self.last_checkpoint = (3, 1)
+        self.last_checkpoint = (5, 1)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
+
+        # Réinitialisation du joueur 2
+        self.next_checkpoints2 = 0
+        self.lap_count2 = 0
+        self.last_checkpoint2 = (5, 2)
+        self.on_boost2 = False
+        self.on_finish2 = False
+        self.has_left_start2 = False
+
         self.spawn_car()
 
     
@@ -98,28 +120,42 @@ class GameModel:
         grid[9][6].block=void
 
     
-    def check_checkpoint(self,tile:RoadTile)->None:
+    def check_checkpoint(self,tile:RoadTile,joueur: int)->None:
         """
-        verifie si le joueur franchit le prochain checkpoint
+        verifie si les joueurs franchissent le prochain checkpoint
         """
-        if self.next_checkpoints < self.total_checkpoints:
-            if tile.block is not None:
-                if tile.block.name==f"checkpoint_{self.next_checkpoints}":
-                    self.next_checkpoints+=1 #checkpoint validé
-                    self.last_checkpoint=(tile.col,tile.row) #memorise sa position
+        if joueur == 1:
+            if self.next_checkpoints < self.total_checkpoints:
+                if tile.block is not None:
+                    if tile.block.name==f"checkpoint_{self.next_checkpoints}":
+                        self.next_checkpoints+=1 #checkpoint validé
+                        self.last_checkpoint=(tile.col,tile.row) #memorise sa position
+
+        if joueur == 2:
+            if self.next_checkpoints2 < self.total_checkpoints:
+                if tile.block is not None:
+                    if tile.block.name==f"checkpoint_{self.next_checkpoints2}":
+                        self.next_checkpoints2+=1 #checkpoint validé
+                        self.last_checkpoint2=(tile.col,tile.row) #memorise sa position
 
 
 
-    def check_finish(self,tile:RoadTile)->bool:
+    def check_finish(self,tile:RoadTile,joueur: int)->bool:
         """
-        verifie si le joueur valide un tour
+        verifie si les joueurs valident un tour
         """
         if (tile.col, tile.row) in [(5, 1), (5, 2)]:
             #tour validé si les checkpoints sont franchis
-            if self.next_checkpoints == self.total_checkpoints:
+            if joueur==1 and self.next_checkpoints == self.total_checkpoints:
                 self.lap_count+=1
                 #reintialise les checkpoints pour le tour suivant
                 self.next_checkpoints=0
+                return True
+            
+            elif joueur==2 and self.next_checkpoints2 == self.total_checkpoints:
+                self.lap_count2+=1
+                #reintialise les checkpoints pour le tour suivant
+                self.next_checkpoints2=0
                 return True
         return False
     
@@ -141,65 +177,106 @@ class GameModel:
         return False
     
 
-    def teleport_to_checkpoint(self)->None:
+    def teleport_to_checkpoint(self,joueur:int)->None:
         """
         ramene la voiture au dernier checkpoint valide
         """
-        if self.car is None:
+        #joueur 1
+        if joueur==1:
+            car=self.car
+            col,row=self.last_checkpoint
+            self.on_boost=False
+            self.on_finish=False
+            self.has_left_start=True
+        elif joueur==2:
+            car=self.car2
+            col,row=self.last_checkpoint2
+            self.on_boost2=False
+            self.on_finish2=False
+            self.has_left_start2=True   
+        else:
+            return 
+
+        if car is None:
             return
-        #recuperation de la position du dernier checkpoint
-        col,row=self.last_checkpoint
-        #conversion de la position en pixels
-        self.car.x = col * TILE_SIZE + TILE_SIZE // 2
-        self.car.y = row * TILE_SIZE + TILE_SIZE // 2
-        # Remise à zero de la vitesse
-        self.car.vx = 0.0
-        self.car.vy = 0.0
-        self.car.speed = 0.0
-        self.on_boost = False
-        self.on_finish = False
-        self.has_left_start = True
+        car.x = col * TILE_SIZE + TILE_SIZE // 2
+        car.y = row * TILE_SIZE + TILE_SIZE // 2
+        car.vx = 0.0
+        car.vy = 0.0
+        car.speed = 0.0
 
 
     def spawn_car(self) -> None:
-        self.car = Car(3, 1)
+        self.car = Car(5, 1)
+        self.car2 = Car(5,2)
 
+    
     def update(self) -> None:
         """
-        mettre a jour la voiture et verifie les blocs du circuit
+        Mettre à jour les deux voitures et vérifier les blocs du circuit.
         """
         if self.state != GameState.RACING or self.circuit is None:
             return
-        if self.car is None:
+
+        # Mise à jour du joueur 1
+        self.update_player(self.car, 1)
+
+        # Mise à jour du joueur 2
+        self.update_player(self.car2, 2)
+
+
+    def update_player(self, car: Car | None, joueur: int) -> None:
+        if car is None:
             return
-        #recuperation de la case de la voiture
-        tile = self.get_car_tile()
+
+        # Récupération de la case de la voiture
+        tile = self.circuit.get_tile_at_pixel(car.x, car.y)
+
         if tile is None:
-            self.teleport_to_checkpoint()
+            self.teleport_to_checkpoint(joueur)
             return
-        #verification du bloc de vide
+
+        # Vérification du bloc vide
         if self.check_void(tile):
-            self.teleport_to_checkpoint()
+            self.teleport_to_checkpoint(joueur)
             return
-        # Verification des checkpoints
-        self.check_checkpoint(tile)
 
-        # Verification du boost
-        if self.check_boost(tile):
-            if not self.on_boost:
-                self.apply_boost()
-            self.on_boost = True
-        else:
-            self.on_boost = False
+        # Vérification des checkpoints
+        self.check_checkpoint(tile, joueur)
 
-        # Verification de la ligne d'arrivee
-        if (tile.col, tile.row) in [(5, 1), (5, 2)]:
-            if self.has_left_start and not self.on_finish:
-                self.check_finish(tile)
-            self.on_finish = True
-        else:
-            self.on_finish = False
-            self.has_left_start = True
+        # Gestion du boost et de la ligne d'arrivée
+        if joueur == 1:
+            if self.check_boost(tile):
+                if not self.on_boost:
+                    self.apply_boost(car)
+                self.on_boost = True
+            else:
+                self.on_boost = False
+
+            if (tile.col, tile.row) in [(5, 1), (5, 2)]:
+                if self.has_left_start and not self.on_finish:
+                    self.check_finish(tile, 1)
+                self.on_finish = True
+            else:
+                self.on_finish = False
+                self.has_left_start = True
+
+        elif joueur == 2:
+            if self.check_boost(tile):
+                if not self.on_boost2:
+                    self.apply_boost(car)
+                self.on_boost2 = True
+            else:
+                self.on_boost2 = False
+
+            if (tile.col, tile.row) in [(5, 1), (5, 2)]:
+                if self.has_left_start2 and not self.on_finish2:
+                    self.check_finish(tile, 2)
+                self.on_finish2 = True
+            else:
+                self.on_finish2 = False
+                self.has_left_start2 = True
+
 
 
     def get_car_tile(self)->RoadTile | None:
@@ -210,12 +287,12 @@ class GameModel:
             return None
         return self.circuit.get_tile_at_pixel(self.car.x,self.car.y) #position de la voiture
     
-    def apply_boost(self) -> None:
+    def apply_boost(self, car: Car | None) -> None:
         """
         Augmente la vitesse de la voiture lorsqu'elle passe sur un bloc boost.
         """
-        if self.car is None:
+        if car is None:
             return
 
-        self.car.speed = min(self.car.speed + 2.0, CAR_MAX_SPEED)
+        car.speed = min(car.speed + 2.0, CAR_MAX_SPEED)
     
