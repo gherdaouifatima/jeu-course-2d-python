@@ -586,17 +586,18 @@ class GameView:
         nom = tile.block.name
 
         # Ligne de depart et d'arrivee en damier
+        # modification: Ligne de depart et d'arrivee en damier vertical
         if nom in ("start1", "start2", "finish"):
             taille = TILE_SIZE // 8
-            for ligne in range(2):
-                for colonne in range(8):
+            for ligne in range(8):
+                for colonne in range(2):
                     couleur = (255, 255, 255) if (ligne + colonne) % 2 == 0 else (0, 0, 0)
 
                     pygame.draw.rect(
                         self.screen,
                         couleur,
-                        (x + colonne * taille,
-                        y + TILE_SIZE // 2 - taille + ligne * taille,
+                        (x + TILE_SIZE // 2 - taille + colonne * taille,
+                        y + ligne * taille , #inverse entre x et y
                         taille, taille)
                     )
 
