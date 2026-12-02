@@ -19,7 +19,7 @@ class GameModel:
         # Progression du joueur 1
         self.next_checkpoints = 0
         self.lap_count = 0
-        self.last_checkpoint = (5, 1)
+        self.last_checkpoint = (11, 3)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
@@ -27,7 +27,7 @@ class GameModel:
         # Progression du joueur 2
         self.next_checkpoints2 = 0
         self.lap_count2 = 0
-        self.last_checkpoint2 = (5, 2)
+        self.last_checkpoint2 = (11, 5)
         self.on_boost2 = False
         self.on_finish2 = False
         self.has_left_start2 = False
@@ -44,7 +44,7 @@ class GameModel:
         # Réinitialisation du joueur 1
         self.next_checkpoints = 0
         self.lap_count = 0
-        self.last_checkpoint = (5, 1)
+        self.last_checkpoint = (11, 3)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
@@ -52,7 +52,7 @@ class GameModel:
         # Réinitialisation du joueur 2
         self.next_checkpoints2 = 0
         self.lap_count2 = 0
-        self.last_checkpoint2 = (5, 2)
+        self.last_checkpoint2 = (11, 5)
         self.on_boost2 = False
         self.on_finish2 = False
         self.has_left_start2 = False
@@ -89,35 +89,39 @@ class GameModel:
             "I": ice
         }
 
-        # On parcourt chaque ligne du plan.
+        # On parcourt chaque ligne du plan
         for row_idx, line in enumerate(layout):
-
-            # On parcourt chaque caractère de cette ligne.
             for col_idx, symbol in enumerate(line):
 
-                # On récupère la case correspondante dans la grille
-                # et on lui attribue le terrain indiqué par la lettre.
-                grid[row_idx][col_idx].terrain = terrains[symbol]
+                # Diviser chaque ancienne case en quatre
+                for i in range(2):
+                    for j in range(2):
+                        row = row_idx * 2 + i
+                        col = col_idx * 2 + j
 
-                # On vide le sprite pour qu'il soit redessiné
-                # avec la nouvelle couleur du terrain.
-                grid[row_idx][col_idx].sprite = None
+                        grid[row][col].terrain = terrains[symbol]
+                        grid[row][col].sprite = None
 
     
-    def place_blocks(self,grid:list[list[RoadTile]])->None:
+    def place_blocks(self, grid: list[list[RoadTile]]) -> None:
         """
         Placer les blocs sur les cases du circuit
         """
-        # Positions de depart : ligne verticale
-        grid[1][5].block = start1
-        grid[2][5].block = start2
-        #points de passage
-        grid[3][13].block=Block("checkpoint_0")
-        grid[6][1].block=Block("checkpoint_1")
-        #bloc d'acceleration
-        grid[6][12].block=boost
-        #le vide
-        grid[9][6].block=void
+
+        blocs = [
+            (1, 5, start1),
+            (2, 5, start2),
+            (3, 13, Block("checkpoint_0")),
+            (6, 1, Block("checkpoint_1")),
+            (6, 12, boost),
+            (9, 6, void)
+        ]
+
+        # Placer chaque bloc sur quatre nouvelles cases
+        for row, col, bloc in blocs:
+            for i in range(2):
+                for j in range(2):
+                    grid[row * 2 + i][col * 2 + j].block = bloc
 
     
     def check_checkpoint(self,tile:RoadTile,joueur: int)->None:
@@ -144,7 +148,7 @@ class GameModel:
         """
         verifie si les joueurs valident un tour
         """
-        if (tile.col, tile.row) in [(5, 1), (5, 2)]:
+        if tile.block is not None and tile.block.name in ("start1", "start2"):
             #tour validé si les checkpoints sont franchis
             if joueur==1 and self.next_checkpoints == self.total_checkpoints:
                 self.lap_count+=1
@@ -207,8 +211,8 @@ class GameModel:
 
 
     def spawn_car(self) -> None:
-        self.car = Car(5, 1)
-        self.car2 = Car(5,2)
+        self.car = Car(11, 3)
+        self.car2 = Car(11, 5)
 
     
     def update(self) -> None:
@@ -253,7 +257,7 @@ class GameModel:
             else:
                 self.on_boost = False
 
-            if (tile.col, tile.row) in [(5, 1), (5, 2)]:
+            if tile.block is not None and tile.block.name in ("start1", "start2"):
                 if self.has_left_start and not self.on_finish:
                     self.check_finish(tile, 1)
                 self.on_finish = True
@@ -269,7 +273,7 @@ class GameModel:
             else:
                 self.on_boost2 = False
 
-            if (tile.col, tile.row) in [(5, 1), (5, 2)]:
+            if tile.block is not None and tile.block.name in ("start1", "start2"):
                 if self.has_left_start2 and not self.on_finish2:
                     self.check_finish(tile, 2)
                 self.on_finish2 = True

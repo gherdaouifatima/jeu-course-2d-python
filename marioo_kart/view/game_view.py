@@ -387,15 +387,18 @@ class GameView:
         # Recuperer la surface principale
         self.screen = ecran
 
-        # Calculer la taille des cases dans l'apercu
-        taille = min(
-            image_rect.width // GRID_COLS,
-            image_rect.height // GRID_ROWS
+       # Calculer le facteur de reduction
+        facteur = min(
+            image_rect.width / apercu.get_width(),
+            image_rect.height / apercu.get_height()
         )
 
         # Reduire la taille du circuit
-        apercu = pygame.transform.scale(
-            apercu, (GRID_COLS * taille, GRID_ROWS * taille)
+        largeur = int(apercu.get_width() * facteur)
+        hauteur = int(apercu.get_height() * facteur)
+
+        apercu = pygame.transform.smoothscale(
+            apercu, (largeur, hauteur)
         )
 
         # Sauvegarder l'apercu et le numero du circuit
@@ -621,7 +624,6 @@ class GameView:
         nom = tile.block.name
 
         # Ligne de depart et d'arrivee en damier
-        # modification: Ligne de depart et d'arrivee en damier vertical
         if nom in ("start1", "start2", "finish"):
             taille = TILE_SIZE // 8
             for ligne in range(8):
@@ -632,29 +634,32 @@ class GameView:
                         self.screen,
                         couleur,
                         (x + TILE_SIZE // 2 - taille + colonne * taille,
-                        y + ligne * taille , #inverse entre x et y
-                        taille, taille)
+                         y + ligne * taille,
+                         taille, taille)
                     )
 
-        # Checkpoints : bandes jaunes comme un passage pieton
+        # Checkpoints : bandes jaunes
         elif nom.startswith("checkpoint_"):
             for i in range(4):
                 pygame.draw.rect(
                     self.screen,
                     (255, 220, 0),
-                    (x + 5 + i * 15, y + 15, 9, TILE_SIZE - 30)
+                    (x + TILE_SIZE // 16 + i * (TILE_SIZE // 4),
+                     y + TILE_SIZE // 4,
+                     TILE_SIZE // 8,
+                     TILE_SIZE // 2)
                 )
 
         # Boost : fleche bleue
         elif nom == "boost":
             points = [
-                (x + 12, y + 25),
-                (x + 35, y + 25),
-                (x + 35, y + 15),
-                (x + 55, y + 32),
-                (x + 35, y + 49),
-                (x + 35, y + 39),
-                (x + 12, y + 39)
+                (x + TILE_SIZE // 6, y + TILE_SIZE * 3 // 8),
+                (x + TILE_SIZE // 2, y + TILE_SIZE * 3 // 8),
+                (x + TILE_SIZE // 2, y + TILE_SIZE // 4),
+                (x + TILE_SIZE * 7 // 8, y + TILE_SIZE // 2),
+                (x + TILE_SIZE // 2, y + TILE_SIZE * 3 // 4),
+                (x + TILE_SIZE // 2, y + TILE_SIZE * 5 // 8),
+                (x + TILE_SIZE // 6, y + TILE_SIZE * 5 // 8)
             ]
 
             pygame.draw.polygon(self.screen, (0, 180, 255), points)
@@ -671,6 +676,9 @@ class GameView:
                 pygame.draw.arc(
                     self.screen,
                     (130, 220, 255),
-                    (x + 8, y + 8 + i * 18, 48, 15),
-                    0, 3.14, 3
+                    (x + TILE_SIZE // 8,
+                     y + TILE_SIZE // 8 + i * (TILE_SIZE // 4),
+                     TILE_SIZE * 3 // 4,
+                     TILE_SIZE // 4),
+                    0, 3.14, max(1, TILE_SIZE // 20)
                 )
