@@ -135,20 +135,55 @@ class GameView:
             texte_j2, texte_j2.get_rect(center=(cx, 540)))
 
 
+    # Dessiner le circuit avec des virages arrondis
+    def _draw_circuit(self, grid):
+
+        couleur_herbe = (34, 157, 80)
+        couleur_route = (85, 87, 95)
+
+        # Fond en herbe
+        self.screen.fill(couleur_herbe)
+
+        # Dessiner la route
+        pygame.draw.rect(
+            self.screen, couleur_route,
+            (64, 64, 896, 640),
+            border_radius=160
+        )
+
+        # Dessiner l'herbe au centre
+        pygame.draw.rect(
+            self.screen, couleur_herbe,
+            (256, 192, 448, 384),
+            border_radius=80
+        )
+
+        # Afficher les terrains speciaux
+        for row, ligne in enumerate(grid):
+            for col, tile in enumerate(ligne):
+
+                if tile.terrain.name in ("ice", "dirt"):
+                    pygame.draw.rect(
+                        self.screen, tile.terrain.color,
+                        (col * TILE_SIZE, row * TILE_SIZE,
+                         TILE_SIZE, TILE_SIZE)
+                    )
+
+
     def _draw_racing(self, model: GameModel, temps_course=0) -> None:
 
         if model.circuit is None:
             return
 
-        # Afficher les terrains du circuit
+        # Afficher le circuit arrondi
+        self._draw_circuit(model.circuit.grid)
+
+        # Afficher les blocs du circuit
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
-                sprite = tile.get_sprite(TILE_SIZE)
 
                 x = col_idx * TILE_SIZE
                 y = row_idx * TILE_SIZE
-
-                self.screen.blit(sprite, (x, y))
 
                 # Afficher le bloc special de la case
                 self._draw_block(tile, x, y)
