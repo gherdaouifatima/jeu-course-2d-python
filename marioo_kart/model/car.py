@@ -177,9 +177,13 @@ class Car:
         terrain_name: str = DEFAULT_TERRAIN,
     ) -> None:
         """Execute une etape de physique : braquage, drift/frottements, rotation, poussee et deplacement."""
-        # Recupere les parametres du terrain courant (avec repli sur le terrain par defaut)
+        if hasattr(terrain_name, "name"):
+            terrain_key = terrain_name.name
+        else:
+            terrain_key = str(terrain_name)
+
         terrain_props = TERRAIN_PHYSICS.get(
-            terrain_name, TERRAIN_PHYSICS[DEFAULT_TERRAIN]
+            terrain_key, TERRAIN_PHYSICS[DEFAULT_TERRAIN]
         )
 
         # Braquage des roues selon la commande
