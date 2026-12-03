@@ -175,17 +175,15 @@ class GameView:
         if model.circuit is None:
             return
 
-        # Afficher le circuit arrondi
+        # Afficher le circuit avec les virages arrondis
         self._draw_circuit(model.circuit.grid)
 
-        # Afficher les blocs du circuit
+        # Afficher les blocs par-dessus les terrains
         for row_idx, row in enumerate(model.circuit.grid):
             for col_idx, tile in enumerate(row):
-
                 x = col_idx * TILE_SIZE
                 y = row_idx * TILE_SIZE
 
-                # Afficher le bloc special de la case
                 self._draw_block(tile, x, y)
 
         # Afficher la voiture
@@ -369,19 +367,17 @@ class GameView:
         # Dessiner sur la surface de l'apercu
         self.screen = apercu
 
+        # Afficher le circuit avec les virages arrondis
+        self._draw_circuit(grid)
+
+        # Afficher les blocs par-dessus les terrains
         for row in range(GRID_ROWS):
             for col in range(GRID_COLS):
-
                 tile = grid[row][col]
 
                 x = col * TILE_SIZE
                 y = row * TILE_SIZE
 
-                # Afficher le terrain
-                sprite = tile.get_sprite(TILE_SIZE)
-                self.screen.blit(sprite, (x, y))
-
-                # Afficher les blocs
                 self._draw_block(tile, x, y)
 
         # Recuperer la surface principale
@@ -621,11 +617,17 @@ class GameView:
         if tile.block is None:
             return
 
+        # Dessiner le bloc une seule fois
+        if tile.row % 2 != 0 or tile.col % 2 != 0:
+            return
+
+        taille_bloc = TILE_SIZE * 2
         nom = tile.block.name
 
         # Ligne de depart et d'arrivee en damier
         if nom in ("start1", "start2", "finish"):
-            taille = TILE_SIZE // 8
+            taille = taille_bloc // 8
+
             for ligne in range(8):
                 for colonne in range(2):
                     couleur = (255, 255, 255) if (ligne + colonne) % 2 == 0 else (0, 0, 0)
@@ -633,9 +635,9 @@ class GameView:
                     pygame.draw.rect(
                         self.screen,
                         couleur,
-                        (x + TILE_SIZE // 2 - taille + colonne * taille,
-                         y + ligne * taille,
-                         taille, taille)
+                        (x + taille_bloc // 2 - taille + colonne * taille,
+                            y + ligne * taille,
+                            taille, taille)
                     )
 
         # Checkpoints : bandes jaunes
@@ -644,22 +646,22 @@ class GameView:
                 pygame.draw.rect(
                     self.screen,
                     (255, 220, 0),
-                    (x + TILE_SIZE // 16 + i * (TILE_SIZE // 4),
-                     y + TILE_SIZE // 4,
-                     TILE_SIZE // 8,
-                     TILE_SIZE // 2)
+                    (x + taille_bloc // 16 + i * (taille_bloc // 4),
+                        y + taille_bloc // 4,
+                        taille_bloc // 8,
+                        taille_bloc // 2)
                 )
 
         # Boost : fleche bleue
         elif nom == "boost":
             points = [
-                (x + TILE_SIZE // 6, y + TILE_SIZE * 3 // 8),
-                (x + TILE_SIZE // 2, y + TILE_SIZE * 3 // 8),
-                (x + TILE_SIZE // 2, y + TILE_SIZE // 4),
-                (x + TILE_SIZE * 7 // 8, y + TILE_SIZE // 2),
-                (x + TILE_SIZE // 2, y + TILE_SIZE * 3 // 4),
-                (x + TILE_SIZE // 2, y + TILE_SIZE * 5 // 8),
-                (x + TILE_SIZE // 6, y + TILE_SIZE * 5 // 8)
+                (x + taille_bloc // 6, y + taille_bloc * 3 // 8),
+                (x + taille_bloc // 2, y + taille_bloc * 3 // 8),
+                (x + taille_bloc // 2, y + taille_bloc // 4),
+                (x + taille_bloc * 7 // 8, y + taille_bloc // 2),
+                (x + taille_bloc // 2, y + taille_bloc * 3 // 4),
+                (x + taille_bloc // 2, y + taille_bloc * 5 // 8),
+                (x + taille_bloc // 6, y + taille_bloc * 5 // 8)
             ]
 
             pygame.draw.polygon(self.screen, (0, 180, 255), points)
@@ -669,16 +671,16 @@ class GameView:
             pygame.draw.rect(
                 self.screen,
                 (20, 120, 210),
-                (x, y, TILE_SIZE, TILE_SIZE)
+                (x, y, taille_bloc, taille_bloc)
             )
 
             for i in range(3):
                 pygame.draw.arc(
                     self.screen,
                     (130, 220, 255),
-                    (x + TILE_SIZE // 8,
-                     y + TILE_SIZE // 8 + i * (TILE_SIZE // 4),
-                     TILE_SIZE * 3 // 4,
-                     TILE_SIZE // 4),
-                    0, 3.14, max(1, TILE_SIZE // 20)
+                    (x + taille_bloc // 8,
+                        y + taille_bloc // 8 + i * (taille_bloc // 4),
+                        taille_bloc * 3 // 4,
+                        taille_bloc // 4),
+                    0, 3.14, max(1, taille_bloc // 20)
                 )
