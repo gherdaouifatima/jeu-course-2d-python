@@ -132,7 +132,6 @@ class Car:
         delta_angle = ((self.steer_angle / CAR_MAX_STEER_ANGLE) * CAR_TURN_SPEED * speed_factor * reverse_sign )
         self.angle = (self.angle + delta_angle) % 360.0
     
-    
     # Derapage automatique et frottements :
     def _apply_drift_and_drag(
         self,
@@ -140,43 +139,45 @@ class Car:
         forward_y: float,
         lateral_x: float,
         lateral_y: float,
-        terrain_props: dict[str, float], ) -> tuple[float, float]:
-        
+        terrain_props: dict[str, float],
+    ) -> tuple[float, float]:
         """Determine l'etat de drift et applique les frottements du terrain et de l'air."""
-        # Projection du vecteur vitesse (vx, vy) sur l'axe avant et l'axe lateral
         longitudinal_speed = self.vx * forward_x + self.vy * forward_y
         lateral_speed = self.vx * lateral_x + self.vy * lateral_y
         current_speed = math.hypot(self.vx, self.vy)
 
-        # Ecart angulaire entre l'orientation de la voiture et sa trajectoire reelle
-        drift_angle = self._angle_between_vectors_deg( forward_x, forward_y, self.vx, self.vy )
+        drift_angle = self._angle_between_vectors_deg(
+            forward_x, forward_y, self.vx, self.vy
+        )
 
-        # Le drift se declenche automatiquement au-dela du seuil du terrain si la voiture roule assez vite
-        self.is_drifting = ( current_speed > 1.2 and drift_angle >= terrain_props["drift_threshold_deg"])
+        self.is_drifting = (
+            current_speed > 0.6 and drift_angle >= terrain_props["drift_threshold_deg"]
+        )
 
         if self.is_drifting:
-            effective_grip = min(1.0, terrain_props["drift_grip"] * GRIP_SCALE)
-            lateral_speed *= max(0.0, 1.0 - effective_grip)
+            effective_drift_grip = min(1.0, terrain_props["drift_grip"] * GRIP_SCALE)
+            lateral_speed *= max(0.0, 1.0 - effective_drift_grip)
             longitudinal_speed *= max(0.0, 1.0 - terrain_props["drift_drag"])
         else:
-            normal_grip = min(1.0, 0.75 * GRIP_SCALE)
+            # Hors drift : traction faible (glace / terre) => glisse laterale plus marquee
+            base_lateral_grip = 0.70 * terrain_props["traction"]
+            normal_grip = min(1.0, base_lateral_grip * GRIP_SCALE)
             lateral_speed *= max(0.0, 1.0 - normal_grip)
 
-        # Frottements de l'air appliques aux deux composantes de vitesse
         air_factor = max(0.0, 1.0 - AIR_DRAG)
         longitudinal_speed *= air_factor
         lateral_speed *= air_factor
 
         return longitudinal_speed, lateral_speed
 
-# Mise a jour globale d'une frame :
+    # Mise a jour globale d'une frame :
     def update_physics(
         self,
         throttle: float,
         steer_input: float,
         terrain_name: str = DEFAULT_TERRAIN,
     ) -> None:
-        """Execute une etape de physique : braquage, drift/frottements, rotation, poussee et deplacement."""
+        """Execute une etape de physique : braquage, rotation, drift/frottements, poussee et deplacement."""
         if hasattr(terrain_name, "name"):
             terrain_key = terrain_name.name
         else:
@@ -186,10 +187,15 @@ class Car:
             terrain_key, TERRAIN_PHYSICS[DEFAULT_TERRAIN]
         )
 
-        # Braquage des roues selon la commande
+        # 1. Braquage des roues et rotation de la caisse
         self.update_steering(steer_input)
+        current_longitudinal = (
+            self.vx * math.cos(math.radians(self.angle))
+            + self.vy * math.sin(math.radians(self.angle))
+        )
+        self.update_rotation(current_longitudinal)
 
-        # Vecteurs courants et application du drift automatique + frottements (terrain et air)
+        # 2. Vecteurs apres rotation et calcul du drift + frottements du terrain et de l'air
         (forward_x, forward_y), (lateral_x, lateral_y) = (
             self._forward_and_lateral_vectors()
         )
@@ -197,30 +203,23 @@ class Car:
             forward_x, forward_y, lateral_x, lateral_y, terrain_props
         )
 
-        # Rotation de la caisse selon le braquage et la vitesse longitudinale
-        self.update_rotation(longitudinal_speed)
-
-        # Nouveaux axes apres rotation et mise a jour de la vitesse avant/arriere/frein
-        (forward_x, forward_y), (lateral_x, lateral_y) = (
-            self._forward_and_lateral_vectors()
-        )
+        # 3. Acceleration / freinage / marche arriere selon la traction du terrain
         effective_traction = terrain_props["traction"] * GRIP_SCALE
-        longitudinal_speed = self.update_longitudinal_speed( throttle, longitudinal_speed, effective_traction)
+        longitudinal_speed = self.update_longitudinal_speed(
+            throttle, longitudinal_speed, effective_traction
+        )
 
-        # Recomposition du vecteur vitesse global dans le repere du jeu
+        # 4. Recomposition du vecteur vitesse global et deplacement
         self.vx = forward_x * longitudinal_speed + lateral_x * lateral_speed
         self.vy = forward_y * longitudinal_speed + lateral_y * lateral_speed
 
-        # on evite les micro-glissements residuels quand la voiture est quasi a l'arret
         if abs(self.vx) < 1e-4 and abs(self.vy) < 1e-4 and throttle == 0:
             self.vx = 0.0
             self.vy = 0.0
 
-        # Mise a jour de la vitesse scalaire et de la position (x, y)
         self.speed = math.hypot(self.vx, self.vy)
         self.x += self.vx
         self.y += self.vy
-        
     
     # initialiser l'apparence de la voiture   
     def build_sprite(self) -> pygame.Surface:
