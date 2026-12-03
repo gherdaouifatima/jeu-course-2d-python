@@ -78,7 +78,7 @@ class GameView:
             self._draw_racing(model, temps_course)
 
             # Afficher la fenetre de fin
-            self._draw_finish(model.winner, temps_course)
+            self._draw_finish(model.gagnant, temps_course)
 
         # Si le compte a rebours est en cours
         elif model.state == GameState.COUNTDOWN:
@@ -211,10 +211,6 @@ class GameView:
             vitesse_j1 = model.car.speed
         else:
             vitesse_j1 = 0
-
-        # Valeurs provisoires du joueur 2
-        tours_j2 = 1
-        vitesse_j2 = 72
 
 
         # Recuperer les informations du joueur 2
