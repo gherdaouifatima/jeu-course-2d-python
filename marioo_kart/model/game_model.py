@@ -74,15 +74,15 @@ class GameModel:
         # Chaque caractère représente une case de la grille.
         layout = [
             "GGGGGGGGGGGGGGGG",
-            "GGGRRRIIIRRRRGGG",
-            "GGRRRRDDRRRRRRGG",
-            "GRRRRGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
+            "GGGGRRRRRRIRGGGG",
+            "GGGGRRRRRRRRGGGG",
+            "GRRRRGGGGGGGRRRG",
+            "GRRRGGGGGGGGRRRG",
+            "GRRRGGGGGGGGRDRG",
+            "GRRRGGGGGGGGRDRG",
+            "GRRRGGGGGGGGRRRG",
             "GGRRRGGGGGGRRRRG",
-            "GGRRRRRRRRRRRRGG",
+            "GGRRRIIRRRRRRRGG",
             "GGGRRRRRRRRRRGGG",
             "GGGGGGGGGGGGGGGG"
         ]
@@ -122,7 +122,13 @@ class GameModel:
         #bloc d'acceleration
         grid[6][12].block=boost
         #le vide
-        grid[9][6].block=void
+        grid[5][7].block = void
+        grid[5][8].block = void
+        grid[5][6].block = void
+        grid[6][7].block = void
+        grid[6][8].block = void
+        grid[6][6].block = void
+
 
     
     def check_checkpoint(self,tile:RoadTile,joueur: int)->None:

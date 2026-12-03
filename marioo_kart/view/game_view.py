@@ -663,7 +663,7 @@ class GameView:
         elif nom == "void":
             pygame.draw.rect(
                 self.screen,
-                (20, 120, 210),
+                (0, 0, 0), #noir
                 (x, y, TILE_SIZE, TILE_SIZE)
             )
 
