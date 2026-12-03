@@ -6,7 +6,7 @@ TILE_SIZE = 32
 GRID_COLS = 32
 GRID_ROWS = 24
 
-CAR_ACCELERATION = 0.05
+CAR_ACCELERATION = 0.07
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 
@@ -70,13 +70,13 @@ TERRAIN_PHYSICS = {
     },
     "grass": {
         "traction": 0.72,
-        "drift_threshold_deg": 16.0,
+        "drift_threshold_deg": 7.0,
         "drift_grip": 0.12,
         "drift_drag": 0.030,
     },
     "dirt": {
         "traction": 0.65,
-        "drift_threshold_deg": 12.0,
+        "drift_threshold_deg": 5.0,
         "drift_grip": 0.09,
         "drift_drag": 0.020,
     },

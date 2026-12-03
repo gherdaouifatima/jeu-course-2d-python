@@ -231,7 +231,6 @@ class GameModel:
             (16, 12, void),
 
             # Flaques de lave
-            (6, 2, void),
             (12, 18, void),
             (18, 4, void),
             (16, 8, void),
@@ -484,4 +483,11 @@ class GameModel:
         if car is None:
             return
 
-        car.speed = min(car.speed + 5.0, CAR_MAX_SPEED)
+        if car.speed > 0:
+            nouvelle_vitesse = min(car.speed + 5.0, CAR_MAX_SPEED)
+            coefficient = nouvelle_vitesse / car.speed
+
+            # Augmenter les composantes de la vitesse
+            car.vx *= coefficient
+            car.vy *= coefficient
+            car.speed = nouvelle_vitesse

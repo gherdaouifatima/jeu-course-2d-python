@@ -289,6 +289,12 @@ class GameController:
         # Recuperer le terrain sous la voiture concernee
         tile = self.model.circuit.get_tile_at_pixel(car.x, car.y)
         terrain_name = tile.terrain.name if tile is not None else "road"
+        # Test de la detection des terrains
+        #if car == self.model.car:
+            #print(terrain_name, round(car.speed, 2))
+                # Test de la vitesse et du derapage
+        if car == self.model.car:
+            print(terrain_name, round(car.speed, 2), car.is_drifting)
 
         # Mettre à jour la voiture selon le terrain
         car.update_physics(throttle, steer_input, terrain_name)
