@@ -9,6 +9,7 @@ class GameModel:
     def __init__(self):
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
+        self.gagnant: int | None = None
 
         # Les deux voitures
         self.car: Car | None = None
@@ -19,7 +20,7 @@ class GameModel:
         # Progression du joueur 1
         self.next_checkpoints = 0
         self.lap_count = 0
-        self.last_checkpoint = (11, 3)
+        self.last_checkpoint = (12, 3)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
@@ -27,7 +28,7 @@ class GameModel:
         # Progression du joueur 2
         self.next_checkpoints2 = 0
         self.lap_count2 = 0
-        self.last_checkpoint2 = (11, 5)
+        self.last_checkpoint2 = (12, 5)
         self.on_boost2 = False
         self.on_finish2 = False
         self.has_left_start2 = False
@@ -40,11 +41,12 @@ class GameModel:
         self.build_track(grid)
         self.place_blocks(grid)
         self.circuit = Circuit(grid=grid)
+        self.gagnant = None
 
         # Réinitialisation du joueur 1
         self.next_checkpoints = 0
         self.lap_count = 0
-        self.last_checkpoint = (11, 3)
+        self.last_checkpoint = (12, 3)
         self.on_boost = False
         self.on_finish = False
         self.has_left_start = False
@@ -52,7 +54,7 @@ class GameModel:
         # Réinitialisation du joueur 2
         self.next_checkpoints2 = 0
         self.lap_count2 = 0
-        self.last_checkpoint2 = (11, 5)
+        self.last_checkpoint2 = (12, 5)
         self.on_boost2 = False
         self.on_finish2 = False
         self.has_left_start2 = False
@@ -69,10 +71,10 @@ class GameModel:
         layout = [
         "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
         "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-        "GGGGGGRRRRRRIIIIIIRRRRRRRRGGGGGG",
-        "GGGGGRRRRRRRIIIIIIRRRRRRRRRGGGGG",
-        "GGGGRRRRRRRRDDDDRRRRRRRRRRRRGGGG",
-        "GGGRRRRRRRRRDDDDRRRRRRRRRRRRRGGG",
+        "GGGGGGRRRRRRRRRRRIIIIIIRRRGGGGGG",
+        "GGGGGRRRRRRRRRRRRIIIIIIRRRRGGGGG",
+        "GGGGRRRRRRRRRRRRRRRRRRRRRRRRGGGG",
+        "GGGRRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
         "GGGRRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
         "GGRRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
         "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
@@ -87,8 +89,8 @@ class GameModel:
         "GGGGRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
         "GGGGRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
         "GGGGGRRRRRRRRRRRRRRRRRRRRRRRGGGG",
-        "GGGGGRRRRRRRRRRRRRRRRRRRRRRGGGGG",
-        "GGGGGGRRRRRRRRRRRRRRRRRRRRGGGGGG",
+        "GGGGGRRRRRRRRRDDDDDDRRRRRRRGGGGG",
+        "GGGGGGRRRRRRRRDDDDDDRRRRRRGGGGGG",
         "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
         "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
     ]
@@ -114,12 +116,29 @@ class GameModel:
         """
 
         blocs = [
-            (2, 10, start1),
-            (4, 10, start2),
-            (6, 26, Block("checkpoint_0")),
+            (2, 12, start1),
+            (4, 12, start2),
+            (7, 22, Block("checkpoint_0")),
+            (7, 24, Block("checkpoint_0")),
+            (7, 26, Block("checkpoint_0")),
+            (7, 28, Block("checkpoint_0")),
             (12, 2, Block("checkpoint_1")),
+            (12, 4, Block("checkpoint_1")),
+            (12, 6, Block("checkpoint_1")),
             (12, 24, boost),
-            (18, 12, void)
+            (10, 14, void),
+            (10, 16, void),
+            (12, 14, void),
+            (12, 16, void),
+            (13, 14, void),
+            (13, 16, void),
+            (12, 12, void),
+            (13, 12, void),
+            (10, 12, void),
+            (8, 14, void),
+            (8, 16, void),
+            (8, 12, void),
+            (6,6,void)
         ]
 
         # Chaque bloc occupe quatre cases
@@ -160,12 +179,22 @@ class GameModel:
                 self.lap_count+=1
                 #reintialise les checkpoints pour le tour suivant
                 self.next_checkpoints=0
+                # Vérifier si le joueur a terminé les 3 tours
+                if self.lap_count >= 3:
+                    self.gagnant = 1
+                    self.state = GameState.FINISHED
+
                 return True
             
             elif joueur==2 and self.next_checkpoints2 == self.total_checkpoints:
                 self.lap_count2+=1
                 #reintialise les checkpoints pour le tour suivant
                 self.next_checkpoints2=0
+                # Vérifier si le joueur a terminé les 3 tours
+                if self.lap_count2 >= 3:
+                    self.gagnant = 2
+                    self.state = GameState.FINISHED
+
                 return True
         return False
     
@@ -217,8 +246,8 @@ class GameModel:
 
 
     def spawn_car(self) -> None:
-        self.car = Car(11, 3)
-        self.car2 = Car(11, 5)
+        self.car = Car(12, 3)
+        self.car2 = Car(12, 5)
 
     
     def update(self) -> None:
@@ -230,6 +259,10 @@ class GameModel:
 
         # Mise à jour du joueur 1
         self.update_player(self.car, 1)
+
+        # Si le joueur 1 a gagné, arrêter la mise à jour
+        if self.state == GameState.FINISHED:
+            return
 
         # Mise à jour du joueur 2
         self.update_player(self.car2, 2)
@@ -304,4 +337,4 @@ class GameModel:
         if car is None:
             return
 
-        car.speed = min(car.speed + 2.0, CAR_MAX_SPEED)
+        car.speed = min(car.speed + 5.0, CAR_MAX_SPEED)
