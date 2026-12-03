@@ -122,10 +122,10 @@ class Car:
             return
 
         # Reduit la vitesse angulaire a faible vitesse 
-        speed_factor = max(0.35, min(1.0, current_speed / 2.5))
+        speed_factor = min(1.0, current_speed / 3.0)
 
         # on inverse le sens de rotation en marche arriere
-        reverse_sign = -1.0 if longitudinal_speed < -0.1 else 1.0
+        reverse_sign = -1.0 if longitudinal_speed < -0.2 else 1.0
 
       
         # Ratio de braquage * vitesse angulaire max * facteur de vitesse * sens (marche avant/arriere)
@@ -177,9 +177,13 @@ class Car:
         terrain_name: str = DEFAULT_TERRAIN,
     ) -> None:
         """Execute une etape de physique : braquage, drift/frottements, rotation, poussee et deplacement."""
-        # Recupere les parametres du terrain courant (avec repli sur le terrain par defaut)
+        if hasattr(terrain_name, "name"):
+            terrain_key = terrain_name.name
+        else:
+            terrain_key = str(terrain_name)
+
         terrain_props = TERRAIN_PHYSICS.get(
-            terrain_name, TERRAIN_PHYSICS[DEFAULT_TERRAIN]
+            terrain_key, TERRAIN_PHYSICS[DEFAULT_TERRAIN]
         )
 
         # Braquage des roues selon la commande
@@ -217,16 +221,14 @@ class Car:
         self.x += self.vx
         self.y += self.vy
         
-        
+    
     # initialiser l'apparence de la voiture   
     def build_sprite(self) -> pygame.Surface:
         """Cree l'image rectangulaire de la voiture selon CAR_WIDTH et CAR_HEIGHT."""
-        # Surface transparente pour garder une rotation propre sans fond noir
         length = max(CAR_WIDTH, CAR_HEIGHT)
         width = min(CAR_WIDTH, CAR_HEIGHT)
         sprite = pygame.Surface((length, width), pygame.SRCALPHA)
 
-        # Corps principal de la voiture
         pygame.draw.rect(
             sprite,
             (220, 50, 50),
@@ -234,7 +236,7 @@ class Car:
             border_radius=5,
         )
 
-        # Repere visuel a l'avant de la voiture pour distinguer le sens de marche
+        # Repere visuel a l'avant (cote droit a angle = 0)
         pygame.draw.rect(
             sprite,
             (255, 220, 120),
