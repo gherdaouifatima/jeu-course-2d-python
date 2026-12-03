@@ -212,10 +212,6 @@ class GameView:
         else:
             vitesse_j1 = 0
 
-        # Valeurs provisoires du joueur 2
-        tours_j2 = 1
-        vitesse_j2 = 72
-
 
         # Recuperer les informations du joueur 2
         tours_j2 = model.lap_count2
