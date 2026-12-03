@@ -62,26 +62,38 @@ class GameModel:
     
     def build_track(self, grid: list[list[RoadTile]]) -> None:
         """
-        Définit la disposition des différents terrains
-        dans la grille du circuit.
+        Définit la disposition des terrains du circuit.
         """
 
-        # Chaque caractère représente une case de la grille.
+        # Chaque caractère représente une case de 32 pixels
         layout = [
-            "GGGGGGGGGGGGGGGG",
-            "GGGRRRIIIRRRRGGG",
-            "GGRRRRDDRRRRRRGG",
-            "GRRRRGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GRRRGGGGGGGRRRRG",
-            "GGRRRGGGGGGRRRRG",
-            "GGRRRRRRRRRRRRGG",
-            "GGGRRRRRRRRRRGGG",
-            "GGGGGGGGGGGGGGGG"
-        ]
-        # Association entre chaque lettre du plan et l'objet Terrain correspondant.
+        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+        "GGGGGGRRRRRRIIIIIIRRRRRRRRGGGGGG",
+        "GGGGGRRRRRRRIIIIIIRRRRRRRRRGGGGG",
+        "GGGGRRRRRRRRDDDDRRRRRRRRRRRRGGGG",
+        "GGGRRRRRRRRRDDDDRRRRRRRRRRRRRGGG",
+        "GGGRRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
+        "GGRRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
+        "GGGRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
+        "GGGGRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
+        "GGGGRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
+        "GGGGGRRRRRRRRRRRRRRRRRRRRRRRGGGG",
+        "GGGGGRRRRRRRRRRRRRRRRRRRRRRGGGGG",
+        "GGGGGGRRRRRRRRRRRRRRRRRRRRGGGGGG",
+        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
+    ]
+
+        # Association des lettres aux terrains
         terrains = {
             "G": grass,
             "R": road,
@@ -89,40 +101,34 @@ class GameModel:
             "I": ice
         }
 
-        # On parcourt chaque ligne du plan
+        # Remplissage de la grille
         for row_idx, line in enumerate(layout):
             for col_idx, symbol in enumerate(line):
+                grid[row_idx][col_idx].terrain = terrains[symbol]
+                grid[row_idx][col_idx].sprite = None
 
-                # Diviser chaque ancienne case en quatre
-                for i in range(2):
-                    for j in range(2):
-                        row = row_idx * 2 + i
-                        col = col_idx * 2 + j
-
-                        grid[row][col].terrain = terrains[symbol]
-                        grid[row][col].sprite = None
-
-    
+        
     def place_blocks(self, grid: list[list[RoadTile]]) -> None:
         """
         Placer les blocs sur les cases du circuit
         """
 
         blocs = [
-            (1, 5, start1),
-            (2, 5, start2),
-            (3, 13, Block("checkpoint_0")),
-            (6, 1, Block("checkpoint_1")),
-            (6, 12, boost),
-            (9, 6, void)
+            (2, 10, start1),
+            (4, 10, start2),
+            (6, 26, Block("checkpoint_0")),
+            (12, 2, Block("checkpoint_1")),
+            (12, 24, boost),
+            (18, 12, void)
         ]
 
-        # Placer chaque bloc sur quatre nouvelles cases
+        # Chaque bloc occupe quatre cases
         for row, col, bloc in blocs:
             for i in range(2):
                 for j in range(2):
-                    grid[row * 2 + i][col * 2 + j].block = bloc
+                    grid[row + i][col + j].block = bloc
 
+                    
     
     def check_checkpoint(self,tile:RoadTile,joueur: int)->None:
         """
