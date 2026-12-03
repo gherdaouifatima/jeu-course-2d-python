@@ -139,10 +139,9 @@ class GameController:
                 self.model.state = GameState.MENU
             #choisir jour declenche le chois de cource 
             elif nb > 0:
-                self.model.load_circuit()
 
                 # Charger le circuit selectionne
-                # self.model.load_circuit(self.view.selection_circuit)
+                self.model.load_circuit(self.view.selection_circuit)
 
                 # Lancer le compte a rebours
                 self.model.state = GameState.COUNTDOWN

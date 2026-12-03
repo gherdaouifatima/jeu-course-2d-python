@@ -17,11 +17,13 @@ from constants import (
 GRIP_SCALE = 0.87
 class Car:
 
-    def __init__(self, start_col: int, start_row: int):
+    def __init__(self, start_col: int, start_row: int, couleur=(220, 50, 50)):
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
         self.speed: float = 0.0
         self.angle: float = 0.0
+        # Couleur de la voiture
+        self.couleur = couleur
         self.sprite = self.build_sprite()
         
         # Vecteur vitesse pour distinguer l'avance et la glisse laterale
@@ -231,10 +233,11 @@ class Car:
 
         pygame.draw.rect(
             sprite,
-            (220, 50, 50),
+            self.couleur,
             (0, 0, length, width),
             border_radius=5,
-        )
+)
+        
 
         # Repere visuel a l'avant (cote droit a angle = 0)
         pygame.draw.rect(
