@@ -1,6 +1,7 @@
 import pygame
 from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
+    GRID_ROWS, GRID_COLS,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     GameState
 )
@@ -135,54 +136,24 @@ class GameView:
             texte_j2, texte_j2.get_rect(center=(cx, 540)))
 
 
-    # Dessiner le circuit avec des virages arrondis
-    def _draw_circuit(self, grid):
-
-        couleur_herbe = (34, 157, 80)
-        couleur_route = (85, 87, 95)
-
-        # Fond en herbe
-        self.screen.fill(couleur_herbe)
-
-        # Dessiner la route
-        pygame.draw.rect(
-            self.screen, couleur_route,
-            (64, 64, 896, 640),
-            border_radius=160
-        )
-
-        # Dessiner l'herbe au centre
-        pygame.draw.rect(
-            self.screen, couleur_herbe,
-            (256, 192, 448, 384),
-            border_radius=80
-        )
-
-        # Afficher les terrains speciaux
-        for row, ligne in enumerate(grid):
-            for col, tile in enumerate(ligne):
-
-                if tile.terrain.name in ("ice", "dirt"):
-                    pygame.draw.rect(
-                        self.screen, tile.terrain.color,
-                        (col * TILE_SIZE, row * TILE_SIZE,
-                         TILE_SIZE, TILE_SIZE)
-                    )
-
-
     def _draw_racing(self, model: GameModel, temps_course=0) -> None:
 
         if model.circuit is None:
             return
 
-        # Afficher le circuit avec les virages arrondis
-        self._draw_circuit(model.circuit.grid)
+        
+        #commente pour donut
+        # Dessiner le circuit avec les virages arrondis
+        self._draw_smooth_track(model.circuit.grid)
 
-        # Afficher les blocs par-dessus les terrains
-        for row_idx, row in enumerate(model.circuit.grid):
-            for col_idx, tile in enumerate(row):
-                x = col_idx * TILE_SIZE
-                y = row_idx * TILE_SIZE
+        #decomente  pour donut 
+        #self._draw_circuit(model.circuit.grid)
+        # Dessiner les blocs
+        for row in range(GRID_ROWS):
+            for col in range(GRID_COLS):
+                tile = model.circuit.grid[row][col]
+                x = col * TILE_SIZE
+                y = row * TILE_SIZE
 
                 self._draw_block(tile, x, y)
 
@@ -211,6 +182,10 @@ class GameView:
             vitesse_j1 = model.car.speed
         else:
             vitesse_j1 = 0
+
+        # Valeurs provisoires du joueur 2
+        tours_j2 = 1
+        vitesse_j2 = 72
 
 
         # Recuperer les informations du joueur 2
@@ -257,8 +232,6 @@ class GameView:
         )
 
 
-        
-    
     # afficher le menu pause
     def _draw_pause(self) -> None:
 
@@ -363,14 +336,20 @@ class GameView:
         # Dessiner sur la surface de l'apercu
         self.screen = apercu
 
-        # Afficher le circuit avec les virages arrondis
-        self._draw_circuit(grid)
-
-        # Afficher les blocs par-dessus les terrains
+        # Afficher les terrains
         for row in range(GRID_ROWS):
             for col in range(GRID_COLS):
                 tile = grid[row][col]
+                x = col * TILE_SIZE
+                y = row * TILE_SIZE
 
+                sprite = tile.get_sprite(TILE_SIZE)
+                self.screen.blit(sprite, (x, y))
+
+        # Afficher les blocs
+        for row in range(GRID_ROWS):
+            for col in range(GRID_COLS):
+                tile = grid[row][col]
                 x = col * TILE_SIZE
                 y = row * TILE_SIZE
 
@@ -379,18 +358,15 @@ class GameView:
         # Recuperer la surface principale
         self.screen = ecran
 
-       # Calculer le facteur de reduction
-        facteur = min(
-            image_rect.width / apercu.get_width(),
-            image_rect.height / apercu.get_height()
+        # Calculer la taille des cases dans l'apercu
+        taille = min(
+            image_rect.width // GRID_COLS,
+            image_rect.height // GRID_ROWS
         )
 
         # Reduire la taille du circuit
-        largeur = int(apercu.get_width() * facteur)
-        hauteur = int(apercu.get_height() * facteur)
-
-        apercu = pygame.transform.smoothscale(
-            apercu, (largeur, hauteur)
+        apercu = pygame.transform.scale(
+            apercu, (GRID_COLS * taille, GRID_ROWS * taille)
         )
 
         # Sauvegarder l'apercu et le numero du circuit
@@ -609,18 +585,199 @@ class GameView:
         self.screen.blit(chiffre, rect)
 
 
+#si donut comente a partir d ici jusqu'a prochain commentaire 
+
+    def _get_contours(self, grid):
+
+        contours = {}
+
+        for row in range(GRID_ROWS):
+            for col in range(GRID_COLS):
+
+                # Ignorer les cases d'herbe
+                if grid[row][col].terrain.name == "grass":
+                    continue
+
+                x = col * TILE_SIZE
+                y = row * TILE_SIZE
+                t = TILE_SIZE
+
+                # Bordure du haut
+                if row == 0 or grid[row - 1][col].terrain.name == "grass":
+                    contours[(x, y)] = (x + t, y)
+
+                # Bordure de droite
+                if col == GRID_COLS - 1 or grid[row][col + 1].terrain.name == "grass":
+                    contours[(x + t, y)] = (x + t, y + t)
+
+                # Bordure du bas
+                if row == GRID_ROWS - 1 or grid[row + 1][col].terrain.name == "grass":
+                    contours[(x + t, y + t)] = (x, y + t)
+
+                # Bordure de gauche
+                if col == 0 or grid[row][col - 1].terrain.name == "grass":
+                    contours[(x, y + t)] = (x, y)
+
+        return contours
+
+
+    def _build_contours(self, grid):
+
+        segments = self._get_contours(grid)
+        contours = []
+
+        # Relier les segments entre eux
+        while segments:
+            depart = next(iter(segments))
+            point = depart
+            contour = []
+
+            while point in segments:
+                contour.append(point)
+                point = segments.pop(point)
+
+                if point == depart:
+                    break
+
+            # Garder uniquement les contours fermes
+            if point == depart and len(contour) > 2:
+                contours.append(contour)
+
+        return contours  
+
+    def _smooth_contour(self, contour):
+
+        # Attenuer les escaliers du contour
+        for _ in range(5):
+            nouveaux_points = []
+
+            for i in range(len(contour)):
+                precedent = contour[(i - 1) % len(contour)]
+                actuel = contour[i]
+                suivant = contour[(i + 1) % len(contour)]
+
+                x = (precedent[0] + actuel[0] + suivant[0]) / 3
+                y = (precedent[1] + actuel[1] + suivant[1]) / 3
+
+                nouveaux_points.append((x, y))
+
+            contour = nouveaux_points
+
+        # Arrondir le contour
+        for _ in range(3):
+            nouveaux_points = []
+
+            for i in range(len(contour)):
+                p1 = contour[i]
+                p2 = contour[(i + 1) % len(contour)]
+
+                q = (
+                    0.75 * p1[0] + 0.25 * p2[0],
+                    0.75 * p1[1] + 0.25 * p2[1]
+                )
+
+                r = (
+                    0.25 * p1[0] + 0.75 * p2[0],
+                    0.25 * p1[1] + 0.75 * p2[1]
+                )
+
+                nouveaux_points.append(q)
+                nouveaux_points.append(r)
+
+            contour = nouveaux_points
+
+        return contour
+
+
+    def _draw_smooth_track(self, grid):
+
+        # Recuperer les contours du circuit
+        contours = self._build_contours(grid)
+
+        # Classer les contours du plus grand au plus petit
+        contours.sort(key=len, reverse=True)
+
+        # Recuperer les couleurs des terrains
+        from model.road_tile import grass, road
+
+        # Dessiner le fond en herbe
+        self.screen.fill(grass.color)
+
+        # Dessiner les contours arrondis
+        for i, contour in enumerate(contours):
+
+            points = self._smooth_contour(contour)
+
+            if i == 0:
+                couleur = road.color
+            else:
+                couleur = grass.color
+
+            pygame.draw.polygon(self.screen, couleur, points)
+
+        # Afficher les terrains speciaux
+        for row in range(GRID_ROWS):
+            for col in range(GRID_COLS):
+
+                tile = grid[row][col]
+
+                if tile.terrain.name in ("ice", "dirt"):
+                    x = col * TILE_SIZE
+                    y = row * TILE_SIZE
+
+                    self.screen.blit(tile.get_sprite(), (x, y))
+
+#decomente pour donut
+    # def _draw_circuit(self, grid):
+    
+    #     from model.road_tile import grass, road
+    
+    #     # Fond en herbe
+    #     self.screen.fill(grass.color)
+    
+    #     # Contour exterieur du circuit
+    #     pygame.draw.rect(
+    #         self.screen,
+    #         road.color,
+    #         (2 * TILE_SIZE, 2 * TILE_SIZE,
+    #          28 * TILE_SIZE, 20 * TILE_SIZE),
+    #         border_radius=5 * TILE_SIZE
+    #     )
+    
+    #     # Contour interieur du circuit
+    #     pygame.draw.rect(
+    #         self.screen,
+    #         grass.color,
+    #         (8 * TILE_SIZE, 6 * TILE_SIZE,
+    #          14 * TILE_SIZE, 12 * TILE_SIZE),
+    #         border_radius=3 * TILE_SIZE
+    #     )
+    
+    #     # Afficher les terrains speciaux
+    #     for row in range(GRID_ROWS):
+    #         for col in range(GRID_COLS):
+    
+    #             tile = grid[row][col]
+    
+    #             if tile.terrain.name in ("ice", "dirt"):
+    #                 x = col * TILE_SIZE
+    #                 y = row * TILE_SIZE
+    
+    #                 self.screen.blit(tile.get_sprite(), (x, y))
+
+    
     def _draw_block(self, tile, x, y):
         if tile.block is None:
             return
 
-        # Dessiner le bloc une seule fois
+        # Dessiner le bloc uniquement sur la première case
         if tile.row % 2 != 0 or tile.col % 2 != 0:
             return
 
-        taille_bloc = TILE_SIZE * 2
         nom = tile.block.name
+        taille_bloc = TILE_SIZE * 2
 
-        # Ligne de depart et d'arrivee en damier
+        # Ligne de départ et d'arrivée
         if nom in ("start1", "start2", "finish"):
             taille = taille_bloc // 8
 
@@ -628,27 +785,20 @@ class GameView:
                 for colonne in range(2):
                     couleur = (255, 255, 255) if (ligne + colonne) % 2 == 0 else (0, 0, 0)
 
-                    pygame.draw.rect(
-                        self.screen,
-                        couleur,
+                    pygame.draw.rect(self.screen, couleur,
                         (x + taille_bloc // 2 - taille + colonne * taille,
-                            y + ligne * taille,
-                            taille, taille)
-                    )
+                         y + ligne * taille, taille, taille))
 
         # Checkpoints : bandes jaunes
         elif nom.startswith("checkpoint_"):
             for i in range(4):
-                pygame.draw.rect(
-                    self.screen,
-                    (255, 220, 0),
+                pygame.draw.rect(self.screen, (255, 220, 0),
                     (x + taille_bloc // 16 + i * (taille_bloc // 4),
-                        y + taille_bloc // 4,
-                        taille_bloc // 8,
-                        taille_bloc // 2)
-                )
+                     y + taille_bloc // 4,
+                     taille_bloc // 8,
+                     taille_bloc // 2))
 
-        # Boost : fleche bleue
+        # Boost : flèche bleue
         elif nom == "boost":
             points = [
                 (x + taille_bloc // 6, y + taille_bloc * 3 // 8),
@@ -664,19 +814,13 @@ class GameView:
 
         # Vide : eau bleue avec des vagues
         elif nom == "void":
-            pygame.draw.rect(
-                self.screen,
-                (20, 120, 210),
-                (x, y, taille_bloc, taille_bloc)
-            )
+            pygame.draw.rect(self.screen, (20, 120, 210),
+                (x, y, taille_bloc, taille_bloc))
 
             for i in range(3):
-                pygame.draw.arc(
-                    self.screen,
-                    (130, 220, 255),
+                pygame.draw.arc(self.screen, (130, 220, 255),
                     (x + taille_bloc // 8,
-                        y + taille_bloc // 8 + i * (taille_bloc // 4),
-                        taille_bloc * 3 // 4,
-                        taille_bloc // 4),
-                    0, 3.14, max(1, taille_bloc // 20)
-                )
+                     y + taille_bloc // 8 + i * (taille_bloc // 4),
+                     taille_bloc * 3 // 4,
+                     taille_bloc // 4),
+                    0, 3.14, max(1, taille_bloc // 20))
