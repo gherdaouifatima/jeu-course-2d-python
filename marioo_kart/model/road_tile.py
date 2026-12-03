@@ -13,6 +13,7 @@ road = Terrain("road", (85, 87, 95))
 grass = Terrain("grass", (34, 157, 80))
 dirt = Terrain("dirt", (145, 74, 32))
 ice = Terrain("ice", (145, 211, 229))
+rock = Terrain("grass", (75, 40, 30))
 
 class Block:
     """

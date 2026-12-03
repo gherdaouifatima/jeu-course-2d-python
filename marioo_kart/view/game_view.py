@@ -144,7 +144,7 @@ class GameView:
         
         #commente pour donut
         # Dessiner le circuit avec les virages arrondis
-        self._draw_smooth_track(model.circuit.grid)
+        self._draw_smooth_track(model.circuit.grid, model.numero_circuit)
 
         #decomente  pour donut 
         #self._draw_circuit(model.circuit.grid)
@@ -155,7 +155,7 @@ class GameView:
                 x = col * TILE_SIZE
                 y = row * TILE_SIZE
 
-                self._draw_block(tile, x, y)
+                self._draw_block(tile, x, y, model.numero_circuit)
 
         # Afficher la voiture
         if model.car is not None:
@@ -318,12 +318,15 @@ class GameView:
             for row in range(GRID_ROWS)
         ]
 
-        # On recupere le trace du circuit
+        # Recuperer le circuit selectionne
         modele = GameModel()
-        modele.build_track(grid)
 
-        # On place les blocs du circuit
-        modele.place_blocks(grid)
+        if self.selection_circuit == 1:
+            modele.build_track_volcano(grid)
+            modele.place_blocks_volcano(grid)
+        else:
+            modele.build_track(grid)
+            modele.place_blocks(grid)
 
         # Creer une surface pour dessiner le circuit
         apercu = pygame.Surface(
@@ -336,15 +339,8 @@ class GameView:
         # Dessiner sur la surface de l'apercu
         self.screen = apercu
 
-        # Afficher les terrains
-        for row in range(GRID_ROWS):
-            for col in range(GRID_COLS):
-                tile = grid[row][col]
-                x = col * TILE_SIZE
-                y = row * TILE_SIZE
-
-                sprite = tile.get_sprite(TILE_SIZE)
-                self.screen.blit(sprite, (x, y))
+        # Afficher le circuit avec les virages arrondis
+        self._draw_smooth_track(grid, self.selection_circuit)
 
         # Afficher les blocs
         for row in range(GRID_ROWS):
@@ -353,7 +349,7 @@ class GameView:
                 x = col * TILE_SIZE
                 y = row * TILE_SIZE
 
-                self._draw_block(tile, x, y)
+                self._draw_block(tile, x, y, self.selection_circuit)
 
         # Recuperer la surface principale
         self.screen = ecran
@@ -587,15 +583,27 @@ class GameView:
 
 #si donut comente a partir d ici jusqu'a prochain commentaire 
 
-    def _get_contours(self, grid):
+    def _get_contours(self, grid, zone="route"):
 
         contours = {}
+
+        # Verifier si la case appartient a la zone
+        def appartient(row, col):
+
+            tile = grid[row][col]
+
+            if zone == "lave":
+                return tile.block is not None and tile.block.name == "void"
+
+            if zone == "terre":
+                return tile.terrain.name == "dirt"
+
+            return tile.terrain.name != "grass"
 
         for row in range(GRID_ROWS):
             for col in range(GRID_COLS):
 
-                # Ignorer les cases d'herbe
-                if grid[row][col].terrain.name == "grass":
+                if not appartient(row, col):
                     continue
 
                 x = col * TILE_SIZE
@@ -603,27 +611,25 @@ class GameView:
                 t = TILE_SIZE
 
                 # Bordure du haut
-                if row == 0 or grid[row - 1][col].terrain.name == "grass":
-                    contours[(x, y)] = (x + t, y)
+                if row == 0 or not appartient(row - 1, col):
+                    contours.setdefault((x, y), []).append((x + t, y))
 
                 # Bordure de droite
-                if col == GRID_COLS - 1 or grid[row][col + 1].terrain.name == "grass":
-                    contours[(x + t, y)] = (x + t, y + t)
+                if col == GRID_COLS - 1 or not appartient(row, col + 1):
+                    contours.setdefault((x + t, y), []).append((x + t, y + t))
 
                 # Bordure du bas
-                if row == GRID_ROWS - 1 or grid[row + 1][col].terrain.name == "grass":
-                    contours[(x + t, y + t)] = (x, y + t)
+                if row == GRID_ROWS - 1 or not appartient(row + 1, col):
+                    contours.setdefault((x + t, y + t), []).append((x, y + t))
 
                 # Bordure de gauche
-                if col == 0 or grid[row][col - 1].terrain.name == "grass":
-                    contours[(x, y + t)] = (x, y)
+                if col == 0 or not appartient(row, col - 1):
+                    contours.setdefault((x, y + t), []).append((x, y))
 
         return contours
+    def _build_contours(self, grid, zone="route"):
 
-
-    def _build_contours(self, grid):
-
-        segments = self._get_contours(grid)
+        segments = self._get_contours(grid, zone)
         contours = []
 
         # Relier les segments entre eux
@@ -634,7 +640,15 @@ class GameView:
 
             while point in segments:
                 contour.append(point)
-                point = segments.pop(point)
+
+                # Recuperer le point suivant
+                suivant = segments[point].pop(0)
+
+                # Supprimer le point si sa liste est vide
+                if not segments[point]:
+                    del segments[point]
+
+                point = suivant
 
                 if point == depart:
                     break
@@ -643,12 +657,12 @@ class GameView:
             if point == depart and len(contour) > 2:
                 contours.append(contour)
 
-        return contours  
-
-    def _smooth_contour(self, contour):
+        return contours
+        
+    def _smooth_contour(self, contour, passages=5):
 
         # Attenuer les escaliers du contour
-        for _ in range(5):
+        for _ in range(passages):
             nouveaux_points = []
 
             for i in range(len(contour)):
@@ -688,22 +702,26 @@ class GameView:
 
         return contour
 
-
-    def _draw_smooth_track(self, grid):
+    def _draw_smooth_track(self, grid, numero_circuit=0):
 
         # Recuperer les contours du circuit
-        contours = self._build_contours(grid)
+        contours = self._build_contours(grid, "route")
 
         # Classer les contours du plus grand au plus petit
         contours.sort(key=len, reverse=True)
 
         # Recuperer les couleurs des terrains
-        from model.road_tile import grass, road
+        from model.road_tile import grass, road, rock, dirt
 
-        # Dessiner le fond en herbe
-        self.screen.fill(grass.color)
+        # Choisir la couleur du fond
+        if numero_circuit == 1:
+            couleur_fond = rock.color
+        else:
+            couleur_fond = grass.color
 
-        # Dessiner les contours arrondis
+        self.screen.fill(couleur_fond)
+
+        # Dessiner les contours arrondis de la route
         for i, contour in enumerate(contours):
 
             points = self._smooth_contour(contour)
@@ -711,7 +729,7 @@ class GameView:
             if i == 0:
                 couleur = road.color
             else:
-                couleur = grass.color
+                couleur = couleur_fond
 
             pygame.draw.polygon(self.screen, couleur, points)
 
@@ -721,60 +739,175 @@ class GameView:
 
                 tile = grid[row][col]
 
-                if tile.terrain.name in ("ice", "dirt"):
+                if tile.terrain.name == "ice" or (
+                    tile.terrain.name == "dirt" and numero_circuit != 1
+                ):
                     x = col * TILE_SIZE
                     y = row * TILE_SIZE
 
                     self.screen.blit(tile.get_sprite(), (x, y))
 
-#decomente pour donut
-    # def _draw_circuit(self, grid):
-    
-    #     from model.road_tile import grass, road
-    
-    #     # Fond en herbe
-    #     self.screen.fill(grass.color)
-    
-    #     # Contour exterieur du circuit
-    #     pygame.draw.rect(
-    #         self.screen,
-    #         road.color,
-    #         (2 * TILE_SIZE, 2 * TILE_SIZE,
-    #          28 * TILE_SIZE, 20 * TILE_SIZE),
-    #         border_radius=5 * TILE_SIZE
-    #     )
-    
-    #     # Contour interieur du circuit
-    #     pygame.draw.rect(
-    #         self.screen,
-    #         grass.color,
-    #         (8 * TILE_SIZE, 6 * TILE_SIZE,
-    #          14 * TILE_SIZE, 12 * TILE_SIZE),
-    #         border_radius=3 * TILE_SIZE
-    #     )
-    
-    #     # Afficher les terrains speciaux
-    #     for row in range(GRID_ROWS):
-    #         for col in range(GRID_COLS):
-    
-    #             tile = grid[row][col]
-    
-    #             if tile.terrain.name in ("ice", "dirt"):
-    #                 x = col * TILE_SIZE
-    #                 y = row * TILE_SIZE
-    
-    #                 self.screen.blit(tile.get_sprite(), (x, y))
+        # Affichage du circuit volcanique
+        if numero_circuit == 1:
 
-    
-    def _draw_block(self, tile, x, y):
+            # Arrondir les zones de terre
+            contours_terre = self._build_contours(grid, "terre")
+
+            for contour in contours_terre:
+                points = self._smooth_contour(contour, passages=0)
+                pygame.draw.polygon(self.screen, dirt.color, points)
+
+            # Arrondir les zones de lave
+            contours_lave = self._build_contours(grid, "lave")
+
+            for contour in contours_lave:
+                points = self._smooth_contour(contour, passages=0)
+                pygame.draw.polygon(self.screen, (255, 80, 0), points)
+
+    def _draw_block(self, tile, x, y, numero_circuit=0):
+
         if tile.block is None:
             return
 
-        # Dessiner le bloc uniquement sur la première case
-        if tile.row % 2 != 0 or tile.col % 2 != 0:
+        nom = tile.block.name
+
+        # La lave est deja dessinee dans _draw_smooth_track
+        if nom == "void" and numero_circuit == 1:
+            return
+
+                # Checkpoints du circuit volcanique
+        if numero_circuit == 1 and nom.startswith("checkpoint_"):
+
+            t = TILE_SIZE
+
+            # Checkpoints horizontaux a droite et a gauche
+            if nom in ("checkpoint_0", "checkpoint_2"):
+                pygame.draw.rect(
+                    self.screen, (255, 220, 0),
+                    (x + t // 4, y,
+                     t // 4, t)
+                )
+
+            # Checkpoint vertical en bas
+            elif nom == "checkpoint_1":
+                pygame.draw.rect(
+                    self.screen, (255, 220, 0),
+                    (x, y + t // 4,
+                     t, t // 4)
+                )
+
+            return
+
+        # Dessiner le bloc uniquement sur la premiere case
+        if numero_circuit == 1 and nom == "boost":
+
+            if (tile.row, tile.col) not in [(15, 23), (10, 3)]:
+                return
+
+        elif tile.row % 2 != 0 or tile.col % 2 != 0:
+            return
+
+        taille_bloc = TILE_SIZE * 2
+
+        # Ligne de depart et d'arrivee
+        if nom in ("start1", "start2", "finish"):
+            taille = taille_bloc // 8
+
+            for ligne in range(8):
+                for colonne in range(2):
+
+                    couleur = (255, 255, 255) if (
+                        ligne + colonne
+                    ) % 2 == 0 else (0, 0, 0)
+
+                    pygame.draw.rect(
+                        self.screen, couleur,
+                        (x + taille_bloc // 2 - taille + colonne * taille,
+                         y + ligne * taille, taille, taille)
+                    )
+
+        # Checkpoints du premier circuit
+        elif nom.startswith("checkpoint_"):
+            for i in range(4):
+                pygame.draw.rect(
+                    self.screen, (255, 220, 0),
+                    (x + taille_bloc // 16 + i * (taille_bloc // 4),
+                     y + taille_bloc // 4,
+                     taille_bloc // 8,
+                     taille_bloc // 2)
+                )
+
+        # Boost : fleche bleue
+        elif nom == "boost":
+
+            points = [
+                (taille_bloc // 6, taille_bloc * 3 // 8),
+                (taille_bloc // 2, taille_bloc * 3 // 8),
+                (taille_bloc // 2, taille_bloc // 4),
+                (taille_bloc * 7 // 8, taille_bloc // 2),
+                (taille_bloc // 2, taille_bloc * 3 // 4),
+                (taille_bloc // 2, taille_bloc * 5 // 8),
+                (taille_bloc // 6, taille_bloc * 5 // 8)
+            ]
+
+            if numero_circuit == 1:
+
+                # Boost gauche vers le haut
+                if tile.col == 3:
+                    points = [
+                        (py, taille_bloc - px)
+                        for px, py in points
+                    ]
+
+                # Boost droit vers le bas
+                else:
+                    points = [
+                        (taille_bloc - py, px)
+                        for px, py in points
+                    ]
+
+            # Placer la fleche sur le circuit
+            points = [(x + px, y + py) for px, py in points]
+
+            pygame.draw.polygon(
+                self.screen, (0, 180, 255), points
+            )
+
+        # Vide : eau bleue avec des vagues
+        elif nom == "void":
+
+            pygame.draw.rect(
+                self.screen, (20, 120, 210),
+                (x, y, taille_bloc, taille_bloc)
+            )
+
+            for i in range(3):
+                pygame.draw.arc(
+                    self.screen, (130, 220, 255),
+                    (x + taille_bloc // 8,
+                     y + taille_bloc // 8 + i * (taille_bloc // 4),
+                     taille_bloc * 3 // 4,
+                     taille_bloc // 4),
+                    0, 3.14, max(1, taille_bloc // 20)
+                )
+
+        if tile.block is None:
             return
 
         nom = tile.block.name
+
+        # Afficher la lave du circuit volcanique
+        if nom == "void" and numero_circuit == 1:
+            pygame.draw.rect(
+                self.screen, (255, 80, 0),
+                (x, y, TILE_SIZE, TILE_SIZE)
+            )
+            return
+
+        # Dessiner le bloc uniquement sur la premiere case
+        if tile.row % 2 != 0 or tile.col % 2 != 0:
+            return
+
         taille_bloc = TILE_SIZE * 2
 
         # Ligne de départ et d'arrivée

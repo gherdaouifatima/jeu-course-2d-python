@@ -1,7 +1,7 @@
 from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, CAR_MAX_SPEED
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import RoadTile, Block, grass, road, dirt, ice, start1, start2, boost, void
+from model.road_tile import RoadTile, Block, grass, road, dirt, ice, start1, start2, boost, void,rock
 
 
 class GameModel:
@@ -9,6 +9,8 @@ class GameModel:
     def __init__(self):
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
+        # Numero du circuit selectionne
+        self.numero_circuit = 0
 
         # Les deux voitures
         self.car: Car | None = None
@@ -34,11 +36,23 @@ class GameModel:
 
 
 
-    def load_circuit(self) -> None:
+    def load_circuit(self, numero_circuit=0) -> None:
+
+        self.numero_circuit = numero_circuit
+
         grid = [[RoadTile(col=col_idx, row=row_idx)
                 for col_idx in range(GRID_COLS)] for row_idx in range(GRID_ROWS)]
-        self.build_track(grid)
-        self.place_blocks(grid)
+        # Charger le circuit selectionne
+        if numero_circuit == 0:
+            self.build_track(grid)
+            self.place_blocks(grid)
+            self.total_checkpoints = 2
+
+        elif numero_circuit == 1:
+            self.build_track_volcano(grid)
+            self.place_blocks_volcano(grid)
+            self.total_checkpoints = 3
+
         self.circuit = Circuit(grid=grid)
 
         # Réinitialisation du joueur 1
@@ -57,7 +71,7 @@ class GameModel:
         self.on_finish2 = False
         self.has_left_start2 = False
 
-        self.spawn_car()
+        self.spawn_car(numero_circuit)
 
     
     def build_track(self, grid: list[list[RoadTile]]) -> None:
@@ -107,7 +121,72 @@ class GameModel:
                 grid[row_idx][col_idx].terrain = terrains[symbol]
                 grid[row_idx][col_idx].sprite = None
 
-        
+    def build_track_volcano(self, grid: list[list[RoadTile]]) -> None:
+        """
+        Définit la disposition des terrains du circuit volcanique.
+        """
+
+        # Chaque caractère représente une case de 32 pixels
+        layout = [
+            "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "BBBBRRRBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "BBBRRRRRRBBBBBRRRRRRRBBBBBBBBBBB",
+            "BBRRRRRRRRRRRRRRRRRRRRRRBBBBBBBB",
+            "BBRRRRRRRRRRRRRRRRRRRRRRRRBBBBBB",
+            "BRRRRRBBRRRRRRRRRRRRRRRRRRRRBBBB",
+            "BRRRRBBBBBBBBBBBBBBBBBRRRRRRRBBB",
+            "BRRRRBBBBBBBBBBBBBBBBBBBBRRRRRBB",
+            "BRRRRBBBBBBBBBBBBBBBBBBBBBRRRRBB",
+            "BBRRRRBBBBBBBBBBBBBBBBBBBBRRRRBB",
+            "BBRRRRBBBBBBBBBBBBBBBRRRRRRRRRBB",
+            "BBRRRRBBBBBBBBBBBBBRRRRRRRRRRBBB",
+            "BRRRRBBBBBBBBBBBBBRRRRRRRRRBBBBB",
+            "BRRRRBBBBBBBBBBBBBRRRRRBBBBBBBBB",
+            "BRRRRBBBBBBBBBBBBBBRRRRRRBBBBBBB",
+            "BRRRRBBBBBBBBBBBBBBBBRRRRRRBBBBB",
+            "BRRRRRBBBBBBBBBBBBBBBBBRRRRRBBBB",
+            "BBRRRRRRRBBBBBBBBBBBBBBRRRRRBBBB",
+            "BBBRRRRRRRRRBBBBBBBBBRRRRRRBBBBB",
+            "BBBBBRRRRRRRRRBBBBBRRRRRRRBBBBBB",
+            "BBBBBBBBRRRRRRRRRRRRRRRRBBBBBBBB",
+            "BBBBBBBBBBRRRRRRRRRRRRBBBBBBBBBB",
+            "BBBBBBBBBBBBBRRRRRRRBBBBBBBBBBBB",
+            "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        ]
+        # Association des lettres aux terrains
+        terrains = {
+            "B": rock,
+            "R": road,
+            "D": dirt
+        }
+
+        # Remplissage de la grille
+        for row_idx, line in enumerate(layout):
+            for col_idx, symbol in enumerate(line):
+                grid[row_idx][col_idx].terrain = terrains[symbol]
+                grid[row_idx][col_idx].sprite = None
+
+        # Zones de terre sur la route
+        zones_terre = [
+            # Virage superieur gauche
+            (2, 4), (2, 5),
+            (3, 3), (3, 4), (3, 5),
+
+            # Virage superieur droit
+            (6, 25), (6, 26),
+            (7, 26), (7, 27),
+
+            # Virage inferieur droit
+            (18, 22), (18, 23),
+            (19, 21), (19, 22)
+        ]
+
+        # Remplacer la route par de la terre
+        for row, col in zones_terre:
+            if grid[row][col].terrain == road:
+                grid[row][col].terrain = dirt
+                grid[row][col].sprite = None
+
     def place_blocks(self, grid: list[list[RoadTile]]) -> None:
         """
         Placer les blocs sur les cases du circuit
@@ -128,8 +207,64 @@ class GameModel:
                 for j in range(2):
                     grid[row + i][col + j].block = bloc
 
-                    
-    
+    def place_blocks_volcano(self, grid: list[list[RoadTile]]) -> None:
+
+        """
+        Placer les lacs de lave du circuit volcanique.
+        """
+        blocs = [
+            # Depart et arrivee
+            (2, 14, start1),
+            (4, 14, start2),
+
+            # Boosts
+            (15, 23, boost),
+            (10, 3, boost)
+        ]
+        # Chaque bloc occupe quatre cases
+        for row, col, bloc in blocs:
+            for i in range(2):
+                for j in range(2):
+                    grid[row + i][col + j].block = bloc
+
+        # Premier checkpoint a droite
+        for col in range(26, 30):
+            grid[8][col].block = Block("checkpoint_0")
+
+        # Deuxieme checkpoint en bas
+        for row in range(20, 23):
+            grid[row][18].block = Block("checkpoint_1")
+
+        # Troisieme checkpoint a gauche
+        for col in range(1, 5):
+            grid[13][col].block = Block("checkpoint_2")
+            
+        lave = [
+            # Premier lac de lave
+            (8, 7), (8, 8), (8, 9),
+            (9, 6), (9, 7), (9, 8), (9, 9), (9, 10),
+            (10, 7), (10, 8), (10, 9),
+            (11, 8),
+
+            # Deuxieme lac de lave
+            (14, 12), (14, 13), (14, 14),
+            (15, 11), (15, 12), (15, 13), (15, 14), (15, 15),
+            (16, 12), (16, 13), (16, 14),
+            (17, 13),
+
+            # Flaques de lave sur la route
+            (7, 2), (8, 2),
+            (13, 19), (13, 20),
+
+            # Flaques de lave pour le zigzag
+            (17, 4), (18, 4),
+            (18, 8), (18, 9),
+            (22, 14), (22, 15)
+        ]
+
+        # Placer les cases de lave²
+        for row, col in lave:
+            grid[row][col].block = void
     def check_checkpoint(self,tile:RoadTile,joueur: int)->None:
         """
         verifie si les joueurs franchissent le prochain checkpoint
@@ -216,9 +351,23 @@ class GameModel:
         car.speed = 0.0
 
 
-    def spawn_car(self) -> None:
-        self.car = Car(11, 3)
-        self.car2 = Car(11, 5)
+    def spawn_car(self, numero_circuit=0) -> None:
+
+        # Circuit 1
+        if numero_circuit == 0:
+            self.car = Car(11, 3)
+            self.car2 = Car(11, 5)
+
+            self.last_checkpoint = (11, 3)
+            self.last_checkpoint2 = (11, 5)
+
+        # Circuit volcanique
+        elif numero_circuit == 1:
+            self.car = Car(15, 3)
+            self.car2 = Car(15, 5)
+
+            self.last_checkpoint = (15, 3)
+            self.last_checkpoint2 = (15, 5)
 
     
     def update(self) -> None:
