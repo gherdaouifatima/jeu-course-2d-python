@@ -948,7 +948,12 @@ class GameView:
                         (x + (py - y), y + taille_bloc - (px - x))
                         for px, py in points
                     ]
-
+            # Orienter le boost du circuit 1 vers le bas
+            if numero_circuit == 0:
+                points = [
+                    (x + taille_bloc - (py - y), y + (px - x))
+                    for px, py in points
+                ]
             pygame.draw.polygon(self.screen, (0, 180, 255), points)
 
         # Lac avec forme irrégulière
