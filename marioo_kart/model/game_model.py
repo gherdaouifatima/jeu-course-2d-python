@@ -1,17 +1,37 @@
-from constants import GameState, GRID_ROWS, GRID_COLS, TILE_SIZE, CAR_MAX_SPEED
+from constants import (
+    GameState,
+    GRID_ROWS,
+    GRID_COLS,
+    TILE_SIZE,
+    CAR_MAX_SPEED,
+)
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import RoadTile, Block, grass, road, dirt, ice, start1, start2, boost, void,rock
+from model.road_tile import (
+    RoadTile,
+    Block,
+    grass,
+    road,
+    dirt,
+    ice,
+    start1,
+    start2,
+    boost,
+    void,
+    rock,
+)
 
 
 class GameModel:
+    """Gère les données du jeu et la progression des joueurs."""
 
     def __init__(self):
+        """Initialise l'état du jeu et les données des deux joueurs."""
         self.state: str = GameState.MENU
         self.circuit: Circuit | None = None
         self.gagnant: int | None = None
 
-        # Numero du circuit selectionne
+        # Numéro du circuit sélectionné
         self.numero_circuit = 0
 
         # Les deux voitures
@@ -36,15 +56,16 @@ class GameModel:
         self.on_finish2 = False
         self.has_left_start2 = False
 
-
-
     def load_circuit(self, numero_circuit=0) -> None:
+        """Charge le circuit sélectionné et réinitialise les deux joueurs."""
         self.numero_circuit = numero_circuit
 
-        grid = [[RoadTile(col=col_idx, row=row_idx)
-                for col_idx in range(GRID_COLS)] for row_idx in range(GRID_ROWS)]
+        grid = [
+            [RoadTile(col=col_idx, row=row_idx) for col_idx in range(GRID_COLS)]
+            for row_idx in range(GRID_ROWS)
+        ]
 
-        # Charger le circuit selectionne
+        # Charger le circuit sélectionné
         if numero_circuit == 0:
             self.build_track(grid)
             self.place_blocks(grid)
@@ -76,43 +97,39 @@ class GameModel:
         # Placer les voitures selon le circuit
         if numero_circuit == 0:
             self.spawn_car(12, 3, 5)
-
         elif numero_circuit == 1:
             self.spawn_car(14, 3, 5)
-
     
     def build_track(self, grid: list[list[RoadTile]]) -> None:
-        """
-        Définit la disposition des terrains du circuit.
-        """
+        """Définit la disposition des terrains du circuit."""
 
         # Chaque caractère représente une case de 32 pixels
         layout = [
-        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-        "GGGGGGRRRRRRRRRRRIIIIIIRRRGGGGGG",
-        "GGGGGRRRRRRRRRRRRIIIIIIRRRRGGGGG",
-        "GGGGRRRRRRRRRRRRRRRRRRRRRRRRGGGG",
-        "GGGRRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
-        "GGGRRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
-        "GGRRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
-        "GGGRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
-        "GGGGRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
-        "GGGGRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
-        "GGGGGRRRRRRRRRRRRRRRRRRRRRRRGGGG",
-        "GGGGGRRRRRRRRRDDDDDDRRRRRRRGGGGG",
-        "GGGGGGRRRRRRRRDDDDDDRRRRRRGGGGGG",
-        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
-    ]
+            "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+            "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+            "GGGGGGRRRRRRRRRRRIIIIIIRRRGGGGGG",
+            "GGGGGRRRRRRRRRRRRIIIIIIRRRRGGGGG",
+            "GGGGRRRRRRRRRRRRRRRRRRRRRRRRGGGG",
+            "GGGRRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
+            "GGGRRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
+            "GGRRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRGGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGRRRRRRRGGGGGGGGGGGGGRRRRRRRRGG",
+            "GGGRRRRRRRGGGGGGGGGGGGRRRRRRRRGG",
+            "GGGGRRRRRRRGGGGGGGGGGRRRRRRRRRGG",
+            "GGGGRRRRRRRRRRRRRRRRRRRRRRRRRGGG",
+            "GGGGGRRRRRRRRRRRRRRRRRRRRRRRGGGG",
+            "GGGGGRRRRRRRRRDDDDDDRRRRRRRGGGGG",
+            "GGGGGGRRRRRRRRDDDDDDRRRRRRGGGGGG",
+            "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+            "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
+        ]
 
         # Association des lettres aux terrains
         terrains = {
@@ -128,11 +145,8 @@ class GameModel:
                 grid[row_idx][col_idx].terrain = terrains[symbol]
                 grid[row_idx][col_idx].sprite = None
 
-
     def build_track_volcano(self, grid: list[list[RoadTile]]) -> None:
-        """
-        Définit la disposition des terrains du circuit volcanique.
-        """
+        """Définit la disposition des terrains du circuit volcanique."""
 
         # Chaque caractère représente une case de 32 pixels
         layout = [
@@ -161,6 +175,7 @@ class GameModel:
             "BBBBBBBBBBBBBRRRRRRRBBBBBBBBBBBB",
             "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
         ]
+
         # Association des lettres aux terrains
         terrains = {
             "B": rock,
@@ -176,15 +191,15 @@ class GameModel:
 
         # Zones de terre sur la route
         zones_terre = [
-            # Virage superieur gauche
+            # Virage supérieur gauche
             (2, 4), (2, 5),
             (3, 3), (3, 4), (3, 5),
 
-            # Virage superieur droit
+            # Virage supérieur droit
             (6, 25), (6, 26),
             (7, 26), (7, 27),
 
-            # Virage inferieur droit
+            # Virage inférieur droit
             (18, 22), (18, 23),
             (19, 21), (19, 22)
         ]
@@ -196,16 +211,14 @@ class GameModel:
                 grid[row][col].sprite = None
 
     def place_blocks_volcano(self, grid: list[list[RoadTile]]) -> None:
-        """
-        Placer les blocs du circuit volcanique.
-        """
+        """Place les blocs du circuit volcanique."""
 
         blocs = [
-            # Depart et arrivee
+            # Départ et arrivée
             (2, 14, start1),
             (4, 14, start2),
 
-            # Checkpoint 0 a droite
+            # Checkpoint 0 à droite
             (8, 26, Block("checkpoint_0")),
             (8, 28, Block("checkpoint_0")),
 
@@ -213,9 +226,10 @@ class GameModel:
             (20, 17, Block("checkpoint_1")),
             (22, 17, Block("checkpoint_1")),
 
-            # Checkpoint 2 a gauche
+            # Checkpoint 2 à gauche
             (12, 2, Block("checkpoint_2")),
             (12, 4, Block("checkpoint_2")),
+
             # Boosts
             (14, 22, boost),
             (10, 2, boost),
@@ -225,7 +239,7 @@ class GameModel:
             (8, 8, void),
             (10, 8, void),
 
-            # Deuxieme lac de lave
+            # Deuxième lac de lave
             (14, 12, void),
             (14, 14, void),
             (16, 12, void),
@@ -243,19 +257,15 @@ class GameModel:
                 for j in range(2):
                     grid[row + i][col + j].block = bloc
 
-        # Completer la detection des checkpoints lateraux
+        # Compléter la détection des checkpoints latéraux
         for row in range(8, 10):
             grid[row][25].block = Block("checkpoint_0")
 
         for row in range(12, 14):
             grid[row][1].block = Block("checkpoint_2")
 
-
-
     def place_blocks(self, grid: list[list[RoadTile]]) -> None:
-        """
-        Placer les blocs sur les cases du circuit
-        """
+        """Place les blocs sur les cases du circuit."""
 
         blocs = [
             (2, 12, start1),
@@ -280,126 +290,120 @@ class GameModel:
             (8, 14, void),
             (8, 16, void),
             (8, 12, void),
-            (6,6,void)
+            (6, 6, void)
         ]
 
         # Chaque bloc occupe quatre cases
         for row, col, bloc in blocs:
             for i in range(2):
                 for j in range(2):
-                    grid[row + i][col + j].block = bloc
-
-       
+                    grid[row + i][col + j].block = bloc     
     
-    def check_checkpoint(self,tile:RoadTile,joueur: int)->None:
-        """
-        verifie si les joueurs franchissent le prochain checkpoint
-        """
+    def check_checkpoint(self, tile: RoadTile, joueur: int) -> None:
+        """Vérifie si les joueurs franchissent le prochain checkpoint."""
+
         if joueur == 1:
             if self.next_checkpoints < self.total_checkpoints:
                 if tile.block is not None:
-                    if tile.block.name==f"checkpoint_{self.next_checkpoints}":
-                        self.next_checkpoints+=1 #checkpoint validé
-                        self.last_checkpoint=(tile.col,tile.row) #memorise sa position
+                    if tile.block.name == f"checkpoint_{self.next_checkpoints}":
+                        self.next_checkpoints += 1  # Checkpoint validé
+                        self.last_checkpoint = (tile.col, tile.row)  # Mémorise sa position
 
         if joueur == 2:
             if self.next_checkpoints2 < self.total_checkpoints:
                 if tile.block is not None:
-                    if tile.block.name==f"checkpoint_{self.next_checkpoints2}":
-                        self.next_checkpoints2+=1 #checkpoint validé
-                        self.last_checkpoint2=(tile.col,tile.row) #memorise sa position
+                    if tile.block.name == f"checkpoint_{self.next_checkpoints2}":
+                        self.next_checkpoints2 += 1  # Checkpoint validé
+                        self.last_checkpoint2 = (tile.col, tile.row)  # Mémorise sa position
 
+    def check_finish(self, tile: RoadTile, joueur: int) -> bool:
+        """Vérifie si les joueurs valident un tour."""
 
-
-    def check_finish(self,tile:RoadTile,joueur: int)->bool:
-        """
-        verifie si les joueurs valident un tour
-        """
         if tile.block is not None and tile.block.name in ("start1", "start2"):
-            #tour validé si les checkpoints sont franchis
-            if joueur==1 and self.next_checkpoints == self.total_checkpoints:
-                self.lap_count+=1
-                #reintialise les checkpoints pour le tour suivant
-                self.next_checkpoints=0
+            # Tour validé si les checkpoints sont franchis
+            if joueur == 1 and self.next_checkpoints == self.total_checkpoints:
+                self.lap_count += 1
+
+                # Réinitialise les checkpoints pour le tour suivant
+                self.next_checkpoints = 0
+
                 # Vérifier si le joueur a terminé les 3 tours
                 if self.lap_count >= 3:
                     self.gagnant = 1
                     self.state = GameState.FINISHED
 
                 return True
-            
-            elif joueur==2 and self.next_checkpoints2 == self.total_checkpoints:
-                self.lap_count2+=1
-                #reintialise les checkpoints pour le tour suivant
-                self.next_checkpoints2=0
+
+            elif joueur == 2 and self.next_checkpoints2 == self.total_checkpoints:
+                self.lap_count2 += 1
+
+                # Réinitialise les checkpoints pour le tour suivant
+                self.next_checkpoints2 = 0
+
                 # Vérifier si le joueur a terminé les 3 tours
                 if self.lap_count2 >= 3:
                     self.gagnant = 2
                     self.state = GameState.FINISHED
 
                 return True
-        return False
-    
 
-    def check_boost(self,tile:RoadTile)->bool:
-        """
-        verifie si la case contient un bloc de boost
-        """
-        if tile.block is not None and tile.block.name=="boost":
-            return True
         return False
-    
-    def check_void(self,tile:RoadTile)->bool:
-        """
-        verifie si la case contient un bloc de vide
-        """
-        if tile.block is not None and tile.block.name=="void":
-            return True
-        return False
-    
 
-    def teleport_to_checkpoint(self,joueur:int)->None:
-        """
-        ramene la voiture au dernier checkpoint valide
-        """
-        #joueur 1
-        if joueur==1:
-            car=self.car
-            col,row=self.last_checkpoint
-            self.on_boost=False
-            self.on_finish=False
-            self.has_left_start=True
-        elif joueur==2:
-            car=self.car2
-            col,row=self.last_checkpoint2
-            self.on_boost2=False
-            self.on_finish2=False
-            self.has_left_start2=True   
+    def check_boost(self, tile: RoadTile) -> bool:
+        """Vérifie si la case contient un bloc de boost."""
+
+        if tile.block is not None and tile.block.name == "boost":
+            return True
+        return False   
+
+    def check_void(self, tile: RoadTile) -> bool:
+        """Vérifie si la case contient un bloc de vide."""
+
+        if tile.block is not None and tile.block.name == "void":
+            return True
+        return False   
+
+    def teleport_to_checkpoint(self, joueur: int) -> None:
+        """Ramène la voiture au dernier checkpoint validé."""
+
+        # Joueur 1
+        if joueur == 1:
+            car = self.car
+            col, row = self.last_checkpoint
+            self.on_boost = False
+            self.on_finish = False
+            self.has_left_start = True
+        elif joueur == 2:
+            car = self.car2
+            col, row = self.last_checkpoint2
+            self.on_boost2 = False
+            self.on_finish2 = False
+            self.has_left_start2 = True
         else:
-            return 
+            return
 
         if car is None:
             return
+
         car.x = col * TILE_SIZE + TILE_SIZE // 2
         car.y = row * TILE_SIZE + TILE_SIZE // 2
         car.vx = 0.0
         car.vy = 0.0
         car.speed = 0.0
 
-
     def spawn_car(self, col=12, row1=3, row2=5) -> None:
+        """Crée les deux voitures à leurs positions de départ."""
+
         self.car = Car(col, row1)
         self.car2 = Car(col, row2, couleur=(50, 100, 220))
 
-        # Memoriser les positions de depart
+        # Mémoriser les positions de départ
         self.last_checkpoint = (col, row1)
         self.last_checkpoint2 = (col, row2)
-
     
     def update(self) -> None:
-        """
-        Mettre à jour les deux voitures et vérifier les blocs du circuit.
-        """
+        """Met à jour les deux voitures et vérifie les blocs du circuit."""
+
         if self.state != GameState.RACING or self.circuit is None:
             return
 
@@ -413,8 +417,9 @@ class GameModel:
         # Mise à jour du joueur 2
         self.update_player(self.car2, 2)
 
-
     def update_player(self, car: Car | None, joueur: int) -> None:
+        """Vérifie les blocs du circuit et la progression du joueur."""
+
         if car is None:
             return
 
@@ -466,20 +471,17 @@ class GameModel:
                 self.on_finish2 = False
                 self.has_left_start2 = True
 
+    def get_car_tile(self) -> RoadTile | None:
+        """Récupère la case du circuit sur laquelle se trouve la voiture."""
 
-
-    def get_car_tile(self)->RoadTile | None:
-        """
-        recupere la case du circuit sur laquelle se trouve la voiture
-        """
         if self.car is None or self.circuit is None:
             return None
-        return self.circuit.get_tile_at_pixel(self.car.x,self.car.y) #position de la voiture
-    
+
+        return self.circuit.get_tile_at_pixel(self.car.x, self.car.y)  # Position de la voiture   
+
     def apply_boost(self, car: Car | None) -> None:
-        """
-        Augmente la vitesse de la voiture lorsqu'elle passe sur un bloc boost.
-        """
+        """Augmente la vitesse de la voiture lorsqu'elle passe sur un bloc boost."""
+
         if car is None:
             return
 

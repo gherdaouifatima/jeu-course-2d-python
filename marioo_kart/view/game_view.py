@@ -3,58 +3,68 @@ import pygame.gfxdraw
 import math
 from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
-    COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,GRID_ROWS, GRID_COLS,
+    COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL,
+    COLOR_PANEL_BORDER, GRID_ROWS, GRID_COLS,
     GameState
 )
 from model.game_model import GameModel
+from model.road_tile import RoadTile, grass, road, rock
 
 
 class GameView:
+    """Gère l'affichage du jeu et des différents menus."""
 
     def __init__(self, screen: pygame.Surface):
+        """Initialise les éléments graphiques et les sélections des menus."""
         self.screen = screen
-        #police d'ecriture
+
+        # Police d'écriture
         self.font = pygame.font.SysFont("Arial", 24)
-        # on ajoute une police plus grande pour le titre du jeu on est passe de 24 a 50
+
+        # On ajoute une police plus grande pour le titre du jeu, on est passé de 24 à 50
         self.font_titre = pygame.font.SysFont("Arial", 50, bold=True)
+
         # Police pour les informations de course
         self.font_course = pygame.font.SysFont("Arial", 22, bold=True)
 
-        # Le bouton JOUER est selectionne au debut(menu principale)
+        # Le bouton JOUER est sélectionné au début (menu principal)
         self.selection = 0
-        # le bouton REPRENDRE est selectionne au debut(menu pause)
+
+        # Le bouton REPRENDRE est sélectionné au début (menu pause)
         self.selection_pause = 0
 
-        # Liste provisoire des circuits
-        self.circuits = [ "Circuit 1", "Circuit 2"]
-        #self.circuits = [ "Circuit 1"]
-        # Circuit selectionne par defaut
-        self.selection_circuit = 0
-        # False = circuit selectionne, True = bouton RETOUR
-        self.selection_retour = False  
+        # Liste des circuits
+        self.circuits = ["Circuit 1", "Circuit 2"]
 
-        # Le bouton RETOUR est selectionne au debut dans le menu de la fin
-        self.selection_fin = 0 
+        # Circuit sélectionné par défaut
+        self.selection_circuit = 0
+
+        # False = circuit sélectionné, True = bouton RETOUR
+        self.selection_retour = False
+
+        # Le bouton RETOUR est sélectionné au début dans le menu de la fin
+        self.selection_fin = 0
 
         # Petite police pour les boutons du menu de fin
         self.font_bouton_fin = pygame.font.SysFont("Arial", 17)
 
-        # Grande police pour le compte a rebours
+        # Grande police pour le compte à rebours
         self.font_decompte = pygame.font.SysFont("Arial", 100, bold=True)
 
-        # Sauvegarde de l'apercu du circuit
+        # Sauvegarde de l'aperçu du circuit
         self.apercu_circuit = None
         self.ancien_circuit = None
 
-    #Affichage selon l'etat du jeu
+    # Affichage selon l'état du jeu
     def draw(self, model: GameModel, temps_course=0, temps_decompte=0) -> None:
+        """Affiche les différents éléments du jeu selon son état."""
 
-        # On efface l'ecran
+        # On efface l'écran
         self.screen.fill(COLOR_BG)
 
-        # Si  menu principal
+        # Si menu principal
         if model.state == GameState.MENU:
-            self._draw_menu(model)
+            self._draw_menu()
 
         # Si course en cours
         elif model.state == GameState.RACING:
@@ -68,21 +78,21 @@ class GameView:
 
             # On superpose le menu pause par-dessus
             self._draw_pause()
-        #chois du circuit
+
+        # Choix du circuit
         elif model.state == GameState.CIRCUIT_SELECTION:
             self._draw_circuit_selection()
 
-        
-        # Si la course est terminee
+        # Si la course est terminée
         elif model.state == GameState.FINISHED:
 
-            # Afficher le circuit derriere la fenetre
+            # Afficher le circuit derrière la fenêtre
             self._draw_racing(model, temps_course)
 
-            # Afficher la fenetre de fin
+            # Afficher la fenêtre de fin
             self._draw_finish(model.gagnant, temps_course)
 
-        # Si le compte a rebours est en cours
+        # Si le compte à rebours est en cours
         elif model.state == GameState.COUNTDOWN:
 
             # Afficher le circuit et les voitures
@@ -91,29 +101,30 @@ class GameView:
             # Afficher le chiffre au centre
             self._draw_countdown(temps_decompte)
 
-
         # On actualise l'affichage
         pygame.display.flip()
 
-    #afficher le menu
-    def _draw_menu(self, model: GameModel) -> None:
-        #le centre de la fenetre
+    # Afficher le menu
+    def _draw_menu(self) -> None:
+        """Affiche le menu principal et les commandes des joueurs."""
+
+        # Le centre de la fenêtre
         cx = WINDOW_WIDTH // 2
 
-        # On affiche le titre avec la grande  police
+        # On affiche le titre avec la grande police
         title_surf = self.font_titre.render("JEU DE COURSE 2D", True, COLOR_ACCENT)
         self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 160)))
 
-        options = [("JOUER (Enter)", GameState.RACING),
-                   ("QUITTER (Escape)", None)]
-        for i, (label, _) in enumerate(options):
+        options = ["JOUER (Enter)", "QUITTER (Escape)"]
+
+        for i, label in enumerate(options):
             y = 320 + i * 80
             rect = pygame.Rect(cx - 140, y - 25, 280, 50)
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
             pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
                              rect, 2, border_radius=8)
-            
-            # Si le bouton est selectionne le  texte devient jaune
+
+            # Si le bouton est sélectionné, le texte devient jaune
             if i == self.selection:
                 couleur = COLOR_ACCENT
             else:
@@ -123,28 +134,26 @@ class GameView:
             text_surf = self.font.render(label, True, couleur)
 
             self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))
-        
-        # Rappel des touche pour les 2 joueur en bas du menu
+
+        # Rappel des touches pour les 2 joueurs en bas du menu
         texte_j1 = self.font.render(
             "Joueur 1 : Z Q S D", True, COLOR_TEXT)
         texte_j2 = self.font.render(
-            "Joueur 2 : Fleches du clavier", True, COLOR_TEXT)
-        
+            "Joueur 2 : Flèches du clavier", True, COLOR_TEXT)
 
         self.screen.blit(
             texte_j1, texte_j1.get_rect(center=(cx, 500)))
         self.screen.blit(
             texte_j2, texte_j2.get_rect(center=(cx, 540)))
 
-
-
     def _draw_racing(self, model: GameModel, temps_course=0) -> None:
+        """Affiche le circuit, les voitures et les informations de course."""
 
         if model.circuit is None:
             return
 
-        # Afficher le circuit selectionne
-        self._draw_smooth_track(model.circuit.grid, model.numero_circuit)   
+        # Afficher le circuit sélectionné
+        self._draw_smooth_track(model.circuit.grid, model.numero_circuit)
 
         # Afficher les blocs par-dessus les terrains
         for row_idx, row in enumerate(model.circuit.grid):
@@ -167,12 +176,12 @@ class GameView:
 
         # Afficher les informations au-dessus du circuit
         self._draw_race_info(model, temps_course)
-
-
+   
     # Afficher les informations pendant la course
     def _draw_race_info(self, model: GameModel, temps_course) -> None:
+        """Affiche les tours, les vitesses des joueurs et le chronomètre."""
 
-        # Recuperer les informations du joueur 1
+        # Récupérer les informations du joueur 1
         tours_j1 = model.lap_count
 
         if model.car is not None:
@@ -180,13 +189,13 @@ class GameView:
         else:
             vitesse_j1 = 0
 
-
-        # Recuperer les informations du joueur 2
+        # Récupérer les informations du joueur 2
         tours_j2 = model.lap_count2
 
         if model.car2 is not None:
             vitesse_j2 = model.car2.speed
-
+        else:
+            vitesse_j2 = 0
 
         # Convertir les millisecondes en minutes et secondes
         secondes = temps_course // 1000
@@ -195,7 +204,7 @@ class GameView:
 
         temps = f"{minutes:02}:{secondes:02}"
 
-        # Joueur 1 en haut a gauche
+        # Joueur 1 en haut à gauche
         nom_j1 = self.font_course.render("JOUEUR 1", True, COLOR_ACCENT)
         tours_1 = self.font.render(f"Tours : {tours_j1}/3", True, COLOR_TEXT)
         vitesse_1 = self.font.render(f"{vitesse_j1:.1f} px/image", True, COLOR_TEXT)
@@ -204,10 +213,9 @@ class GameView:
         self.screen.blit(tours_1, (20, 50))
         self.screen.blit(vitesse_1, (20, 80))
 
-        # Joueur 2 en haut a droite
+        # Joueur 2 en haut à droite
         nom_j2 = self.font_course.render("JOUEUR 2", True, COLOR_ACCENT)
         tours_2 = self.font.render(f"Tours : {tours_j2}/3", True, COLOR_TEXT)
-        #vitesse_2 = self.font.render(f"{vitesse_j2} km/h", True, COLOR_TEXT)
         vitesse_2 = self.font.render(f"{vitesse_j2:.1f} px/image", True, COLOR_TEXT)
 
         x = WINDOW_WIDTH - 20
@@ -216,19 +224,19 @@ class GameView:
         self.screen.blit(tours_2, tours_2.get_rect(topright=(x, 50)))
         self.screen.blit(vitesse_2, vitesse_2.get_rect(topright=(x, 80)))
 
-        # Chronometre en bas au milieu
+        # Chronomètre en bas au milieu
         chrono = self.font_course.render(temps, True, COLOR_TEXT)
 
         self.screen.blit(
             chrono,
             chrono.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT - 35))
         )
-
     
-    # afficher le menu pause
+    # Afficher le menu pause
     def _draw_pause(self) -> None:
+        """Affiche le menu de pause au centre de la fenêtre."""
 
-        # Centre de la fenetre
+        # Centre de la fenêtre
         cx = WINDOW_WIDTH // 2
         cy = WINDOW_HEIGHT // 2
 
@@ -260,12 +268,9 @@ class GameView:
         )
 
         # Les boutons du menu
-        options = [
-            ("REPRENDRE", GameState.RACING),
-            ("QUITTER", None)
-        ]
+        options = ["REPRENDRE", "QUITTER"]
 
-        for i, (label, _) in enumerate(options):
+        for i, label in enumerate(options):
 
             # Position et taille des petits boutons
             y = cy + 10 + i * 55
@@ -279,7 +284,7 @@ class GameView:
                 rect, 2, border_radius=8
             )
 
-            # Le bouton selectionne devient jaune
+            # Le bouton sélectionné devient jaune
             if i == self.selection_pause:
                 couleur = COLOR_ACCENT
             else:
@@ -290,28 +295,24 @@ class GameView:
             self.screen.blit(
                 text_surf, text_surf.get_rect(center=rect.center)
             )
-
-
+    
     # Dessiner un aperçu du circuit
-    def _draw_circuit_preview(self, image_rect):
+    def _draw_circuit_preview(self, image_rect: pygame.Rect) -> None:
+        """Dessine et affiche un aperçu du circuit sélectionné."""
 
-        from model.road_tile import RoadTile
-        from model.game_model import GameModel
-        from constants import GRID_ROWS, GRID_COLS
-
-        # Si le circuit n'a pas change, afficher l'ancien apercu
+        # Si le circuit n'a pas changé, afficher l'ancien aperçu
         if self.apercu_circuit is not None and self.ancien_circuit == self.selection_circuit:
             rect = self.apercu_circuit.get_rect(center=image_rect.center)
             self.screen.blit(self.apercu_circuit, rect)
             return
-        
-        # On cree une grille vide
+
+        # On crée une grille vide
         grid = [
             [RoadTile(col, row) for col in range(GRID_COLS)]
             for row in range(GRID_ROWS)
         ]
 
-        # Charger le circuit selectionne
+        # Charger le circuit sélectionné
         modele = GameModel()
 
         if self.selection_circuit == 0:
@@ -322,7 +323,7 @@ class GameView:
             modele.build_track_volcano(grid)
             modele.place_blocks_volcano(grid)
 
-        # Creer une surface pour dessiner le circuit
+        # Créer une surface pour dessiner le circuit
         apercu = pygame.Surface(
             (GRID_COLS * TILE_SIZE, GRID_ROWS * TILE_SIZE)
         )
@@ -330,7 +331,7 @@ class GameView:
         # Sauvegarder la surface principale
         ecran = self.screen
 
-        # Dessiner sur la surface de l'apercu
+        # Dessiner sur la surface de l'aperçu
         self.screen = apercu
 
         # Afficher le circuit avec les virages arrondis
@@ -346,16 +347,16 @@ class GameView:
 
                 self._draw_block(tile, x, y, grid, self.selection_circuit)
 
-        # Recuperer la surface principale
+        # Récupérer la surface principale
         self.screen = ecran
 
-       # Calculer le facteur de reduction
+        # Calculer le facteur de réduction
         facteur = min(
             image_rect.width / apercu.get_width(),
             image_rect.height / apercu.get_height()
         )
 
-        # Reduire la taille du circuit
+        # Réduire la taille du circuit
         largeur = int(apercu.get_width() * facteur)
         hauteur = int(apercu.get_height() * facteur)
 
@@ -363,19 +364,19 @@ class GameView:
             apercu, (largeur, hauteur)
         )
 
-        # Sauvegarder l'apercu et le numero du circuit
+        # Sauvegarder l'aperçu et le numéro du circuit
         self.apercu_circuit = apercu
         self.ancien_circuit = self.selection_circuit
 
-        # Centrer et afficher l'apercu
+        # Centrer et afficher l'aperçu
         rect = apercu.get_rect(center=image_rect.center)
         self.screen.blit(apercu, rect)
 
-
     # Afficher le menu de choix du circuit
     def _draw_circuit_selection(self) -> None:
+        """Affiche le menu de sélection des circuits et leur aperçu."""
 
-        # Centre de la fenetre
+        # Centre de la fenêtre
         cx = WINDOW_WIDTH // 2
 
         # Titre du menu
@@ -386,10 +387,10 @@ class GameView:
             titre, titre.get_rect(center=(cx, 100))
         )
 
-        # Liste des circuits 
+        # Liste des circuits
         options = self.circuits
 
-        # Position de la colonne a gauche
+        # Position de la colonne à gauche
         x = 70
         largeur = 180
 
@@ -407,14 +408,11 @@ class GameView:
                 rect, 2, border_radius=8
             )
 
-            # Le bouton selectionne devient jaune
-            if nom == "RETOUR":
-                selectionne = self.selection_retour
-            else:
-                selectionne = (
-                    i == self.selection_circuit
-                    and not self.selection_retour
-                )
+            # Le bouton sélectionné devient jaune
+            selectionne = (
+                i == self.selection_circuit
+                and not self.selection_retour
+            )
 
             if selectionne:
                 couleur = COLOR_ACCENT
@@ -426,7 +424,7 @@ class GameView:
                 texte, texte.get_rect(center=rect.center)
             )
 
-        # Emplacement de l'image du circuit a droite
+        # Emplacement de l'image du circuit à droite
         image_rect = pygame.Rect(330, 210, 600, 400)
 
         pygame.draw.rect(
@@ -442,8 +440,6 @@ class GameView:
             self._draw_circuit_preview(image_rect)
 
         # Bouton RETOUR en bas au milieu
-        cx = WINDOW_WIDTH // 2
-
         bouton = pygame.Rect(
             cx - 75, WINDOW_HEIGHT - 100, 150, 40
         )
@@ -456,7 +452,7 @@ class GameView:
             bouton, 2, border_radius=8
         )
 
-        # Le bouton selectionne devient jaune
+        # Le bouton sélectionné devient jaune
         if self.selection_retour:
             couleur = COLOR_ACCENT
         else:
@@ -467,15 +463,15 @@ class GameView:
             texte, texte.get_rect(center=bouton.center)
         )
 
-
-    # Afficher la fenetre de fin de course
+    # Afficher la fenêtre de fin de course
     def _draw_finish(self, gagnant, temps_course) -> None:
+        """Affiche le gagnant, le temps de course et le menu de fin."""
 
-        # Centre de la fenetre
+        # Centre de la fenêtre
         cx = WINDOW_WIDTH // 2
         cy = WINDOW_HEIGHT // 2
 
-        # Petite fenetre au centre
+        # Petite fenêtre au centre
         panneau = pygame.Rect(cx - 170, cy - 115, 340, 230)
 
         pygame.draw.rect(
@@ -486,9 +482,9 @@ class GameView:
             panneau, 2, border_radius=12
         )
 
-        # Message de felicitations
+        # Message de félicitations
         titre = self.font.render(
-            "FELICITATIONS !", True, COLOR_ACCENT
+            "FÉLICITATIONS !", True, COLOR_ACCENT
         )
         self.screen.blit(
             titre, titre.get_rect(center=(cx, cy - 85))
@@ -496,7 +492,7 @@ class GameView:
 
         # Afficher le gagnant
         texte_gagnant = self.font.render(
-            f"Le joueur {gagnant} a gagne !", True, COLOR_TEXT
+            f"Le joueur {gagnant} a gagné !", True, COLOR_TEXT
         )
         self.screen.blit(
             texte_gagnant, texte_gagnant.get_rect(center=(cx, cy - 45))
@@ -516,14 +512,10 @@ class GameView:
             texte_temps, texte_temps.get_rect(center=(cx, cy - 10))
         )
 
-       
         # Les deux boutons du menu de fin
-        options = [
-            ("RETOUR AU MENU PRINCIPAL", GameState.MENU),
-            ("QUITTER", None)
-        ]
+        options = ["RETOUR AU MENU PRINCIPAL", "QUITTER"]
 
-        for i, (label, _) in enumerate(options):
+        for i, label in enumerate(options):
 
             # Position et taille des boutons
             y = cy + 35 + i * 50
@@ -537,7 +529,7 @@ class GameView:
                 rect, 2, border_radius=8
             )
 
-            # Le bouton selectionne devient jaune
+            # Le bouton sélectionné devient jaune
             if i == self.selection_fin:
                 couleur = COLOR_ACCENT
             else:
@@ -549,11 +541,11 @@ class GameView:
                 texte, texte.get_rect(center=rect.center)
             )
 
-
-    # Afficher le compte a rebours avant la course
+    # Afficher le compte à rebours avant la course
     def _draw_countdown(self, temps_decompte) -> None:
+        """Affiche le compte à rebours avant le départ de la course."""
 
-        # Choisir le texte selon le temps ecoule
+        # Choisir le texte selon le temps écoulé
         if temps_decompte < 1000:
             texte = "3"
         elif temps_decompte < 2000:
@@ -575,16 +567,18 @@ class GameView:
 
         self.screen.blit(chiffre, rect)
 
-
-    def _is_void_block(self, grid, row, col):
+    def _is_void_block(self, grid, row, col) -> bool:
+        """Vérifie si une case contient un bloc de type void."""
         return (
             0 <= row < len(grid)
             and 0 <= col < len(grid[0])
             and grid[row][col].block is not None
             and grid[row][col].block.name == "void"
         )
+   
+    def _get_void_component(self, grid, start_row, start_col) -> set:
+        """Regroupe les blocs de type void voisins."""
 
-    def _get_void_component(self, grid, start_row, start_col):
         component = {(start_row, start_col)}
         pending = [(start_row, start_col)]
 
@@ -605,9 +599,11 @@ class GameView:
                         pending.append((r, c))
 
         return component
+    
+    def _draw_irregular_lake(self, x, y, width, height, lave=False) -> None:
+        """Dessine un lac d'eau ou de lave avec des contours irréguliers."""
 
-    def _draw_irregular_lake(self, x, y, width, height, lave=False):
-                # Couleurs selon le type de lac
+        # Couleurs selon le type de lac
         if lave:
             couleur_lac = (255, 80, 0)
             couleur_vague = (255, 180, 50)
@@ -642,6 +638,7 @@ class GameView:
         pygame.gfxdraw.aapolygon(
             self.screen, points, couleur_lac
         )
+
         # Ajouter les vagues
         dimension = min(width, height)
         largeur_vague = int(dimension * 0.42)
@@ -665,17 +662,15 @@ class GameView:
                 max(1, TILE_SIZE // 16)
             )
 
-
-
-    def _get_contours(self, grid):
+    def _get_contours(self, grid) -> dict:
+        """Récupère les bordures des cases appartenant à la piste."""
 
         contours = {}
 
-        # Verifier si la case appartient a la zone
-        def appartient(row, col):
-
+        # Vérifier si la case appartient à la zone
+        def appartient(row, col) -> bool:
+            """Vérifie si la case appartient à la zone."""
             tile = grid[row][col]
-
             return tile.terrain.name != "grass"
 
         for row in range(GRID_ROWS):
@@ -704,9 +699,10 @@ class GameView:
                 if col == 0 or not appartient(row, col - 1):
                     contours.setdefault((x, y + t), []).append((x, y))
 
-        return contours
-    
-    def _build_contours(self, grid):
+        return contours   
+
+    def _build_contours(self, grid) -> list:
+        """Relie les segments pour former les contours fermés du circuit."""
 
         segments = self._get_contours(grid)
         contours = []
@@ -720,7 +716,7 @@ class GameView:
             while point in segments:
                 contour.append(point)
 
-                # Recuperer le point suivant
+                # Récupérer le point suivant
                 suivant = segments[point].pop(0)
 
                 # Supprimer le point si sa liste est vide
@@ -732,15 +728,16 @@ class GameView:
                 if point == depart:
                     break
 
-            # Garder uniquement les contours fermes
+            # Garder uniquement les contours fermés
             if point == depart and len(contour) > 2:
                 contours.append(contour)
 
-        return contours
-        
-    def _smooth_contour(self, contour, passages=5):
+        return contours       
 
-        # Attenuer les escaliers du contour
+    def _smooth_contour(self, contour, passages=5) -> list:
+        """Lisse et arrondit les contours du circuit."""
+
+        # Atténuer les escaliers du contour
         for _ in range(passages):
             nouveaux_points = []
 
@@ -781,16 +778,14 @@ class GameView:
 
         return contour
 
-    def _draw_smooth_track(self, grid, numero_circuit=0):
+    def _draw_smooth_track(self, grid, numero_circuit=0) -> None:
+        """Dessine la piste et les terrains spéciaux avec des contours arrondis."""
 
-        # Recuperer les contours du circuit
+        # Récupérer les contours du circuit
         contours = self._build_contours(grid)
 
         # Classer les contours du plus grand au plus petit
         contours.sort(key=len, reverse=True)
-
-        # Recuperer les couleurs des terrains
-        from model.road_tile import grass, road, rock
 
         # Choisir la couleur du fond
         if numero_circuit == 1:
@@ -812,7 +807,7 @@ class GameView:
 
             pygame.draw.polygon(self.screen, couleur, points)
 
-        # Afficher les terrains speciaux avec coins arrondis
+        # Afficher les terrains spéciaux avec coins arrondis
         for row, ligne in enumerate(grid):
             for col, tile in enumerate(ligne):
 
@@ -842,8 +837,9 @@ class GameView:
                         border_bottom_right_radius=rayon if not bas and not droite else 0
                     )
 
+    def _draw_block(self, tile, x, y, grid, numero_circuit=0) -> None:
+        """Dessine les différents blocs du circuit."""
 
-    def _draw_block(self, tile, x, y, grid, numero_circuit=0): 
         if tile.block is None:
             return
 
@@ -853,11 +849,11 @@ class GameView:
                 return
         elif tile.row % 2 != 0 or tile.col % 2 != 0:
             return
-        
+
         taille_bloc = TILE_SIZE * 2
         nom = tile.block.name
 
-        # Ligne de depart et d'arrivee en damier
+        # Ligne de départ et d'arrivée en damier
         if nom in ("start1", "start2", "finish"):
             taille = taille_bloc // 8
 
@@ -868,9 +864,11 @@ class GameView:
                     pygame.draw.rect(
                         self.screen,
                         couleur,
-                        (x + taille_bloc // 2 - taille + colonne * taille,
+                        (
+                            x + taille_bloc // 2 - taille + colonne * taille,
                             y + ligne * taille,
-                            taille, taille)
+                            taille, taille
+                        )
                     )
 
         # Checkpoints : bandes jaunes
@@ -894,15 +892,18 @@ class GameView:
                         taille_bloc // 8,
                         taille_bloc // 2
                     )
-                # Eviter les bandes qui depassent de la route
+
+                # Éviter les bandes qui dépassent de la route
                 if numero_circuit == 1:
 
                     if nom == "checkpoint_2" and tile.col == 4 and i >= 3:
                         continue
                     if nom == "checkpoint_1" and tile.row == 22 and i >= 2:
                         continue
+
                 pygame.draw.rect(self.screen, (255, 220, 0), rect)
-                                # Ajouter une bande a gauche des checkpoints lateraux
+
+                # Ajouter une bande à gauche des checkpoints latéraux
                 if numero_circuit == 1 and i == 0:
 
                     if (nom == "checkpoint_0" and tile.col == 26
@@ -918,7 +919,8 @@ class GameView:
                         pygame.draw.rect(
                             self.screen, (255, 220, 0), rect_gauche
                         )
-        # Boost : fleche bleue
+
+        # Boost : flèche bleue
         elif nom == "boost":
             points = [
                 (x + taille_bloc // 6, y + taille_bloc * 3 // 8),
@@ -929,25 +931,27 @@ class GameView:
                 (x + taille_bloc // 2, y + taille_bloc * 5 // 8),
                 (x + taille_bloc // 6, y + taille_bloc * 5 // 8)
             ]
+
             # Orienter les boosts du circuit volcanique
             if numero_circuit == 1:
 
-                # Boost a droite : vers le bas
+                # Boost à droite : vers le bas
                 if tile.col == 22:
                     points = [
                         (x + taille_bloc - (py - y), y + (px - x))
                         for px, py in points
                     ]
 
-                # Boost a gauche : vers le haut
+                # Boost à gauche : vers le haut
                 elif tile.col == 2:
                     points = [
                         (x + (py - y), y + taille_bloc - (px - x))
                         for px, py in points
                     ]
+
             pygame.draw.polygon(self.screen, (0, 180, 255), points)
 
-                # Lac avec forme irreguliere
+        # Lac avec forme irrégulière
         elif nom == "void":
 
             row = tile.row
@@ -974,11 +978,12 @@ class GameView:
             hauteur = (max_row - min_row + 2) * TILE_SIZE
 
             self._draw_irregular_lake(
-            x_lac, y_lac, largeur, hauteur,
-            lave=(numero_circuit == 1)
-)
-
-    def _same_terrain(self, grid, row, col, terrain_name): 
+                x_lac, y_lac, largeur, hauteur,
+                lave=(numero_circuit == 1)
+            )
+    
+    def _same_terrain(self, grid, row, col, terrain_name) -> bool:
+        """Vérifie si une case possède le même type de terrain."""
 
         if row < 0 or row >= len(grid):
             return False
